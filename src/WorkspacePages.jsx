@@ -6,6 +6,7 @@ import { NaturalLanguageQuickAdd } from "./NaturalLanguageQuickAdd.jsx";
 import { soundEngine } from "./SoundEngine.js";
 import { ProductivityLevelBadge, triggerConfetti } from "./Gamification.jsx";
 import { MarkdownViewer } from "./MarkdownViewer.jsx";
+import { AppIcon } from "./Icons.jsx";
 
 /* ------------------------------------------------------------------ */
 /* Constants and helpers                                               */
@@ -239,7 +240,7 @@ function TaskRow({ task, projects, taskActions, selected, onSelect, extra, onTag
     <div className="task-row-wrap">
       <article className={`task-row ${done ? "task-done" : ""} ${isOverdue(task) ? "task-overdue" : ""}`}>
         {onSelect && <input type="checkbox" checked={Boolean(selected)} onChange={() => onSelect(task.id)} title="Select for bulk actions" aria-label={`Select ${task.title}`} />}
-        <button type="button" className={`task-check ${done ? "checked" : ""}`} aria-pressed={done} aria-label={`Mark ${task.title} as ${done ? "not done" : "done"}`} onClick={() => taskActions.onToggle(task.id)}>{done ? "✓" : ""}</button>
+        <button type="button" className={`task-check ${done ? "checked" : ""}`} aria-pressed={done} aria-label={`Mark ${task.title} as ${done ? "not done" : "done"}`} onClick={() => taskActions.onToggle(task.id)}>{done ? <AppIcon name="check" size={12} strokeWidth={3} /> : ""}</button>
         <div className="task-copy">
           <strong>{task.title}</strong>
           {meta && <small>{meta}</small>}
@@ -328,7 +329,7 @@ function Modal({ label, onClose, children }) {
       onClick={event => { if (event.target === ref.current) onClose(); }}
     >
       <div className="modal-content">
-        <button type="button" className="modal-close" onClick={onClose} aria-label="Close">×</button>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Close"><AppIcon name="x" size={16} /></button>
         {children}
       </div>
     </dialog>
@@ -430,21 +431,21 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
           <button className="button button-light" onClick={() => navigate("dayPlan")}>Plan my day</button>
           <button className="button button-light" onClick={() => navigate("focus")}>Start focusing</button>
         </div>
-        <span className="hero-art" aria-hidden="true">✦</span>
+        <span className="hero-art" aria-hidden="true"><AppIcon name="sparkles" size={48} strokeWidth={1.6} /></span>
       </section>
     ),
     tasks: (
       <section className="section-block">
         <SectionHeading title="Next steps" count={open.length}>
           <div className="overview-task-filters">
-            {[["all", "All"], ["today", "Due today"], ["high", "⚡ High"]].map(([val, lbl]) => (
+            {[["all", "All"], ["today", "Due today"], ["high", "High Priority"]].map(([val, lbl]) => (
               <button
                 key={val}
                 type="button"
                 className={`filter-tab ${nextStepFilter === val ? "active" : ""}`}
                 onClick={() => setNextStepFilter(val)}
               >
-                {lbl}
+                {val === "high" && <AppIcon name="zap" size={12} />} {lbl}
               </button>
             ))}
             <button className="link-button" onClick={() => navigate("tasks")}>View all →</button>
@@ -478,8 +479,8 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
     stats: (
       <section className="stats-card card-surface">
         <SectionHeading title="Workspace summary" />
-        {[["▤", "Open tasks", open.length], ["◷", "Overdue", overdue.length], ["⏱", "Est. workload", workloadText], ["▧", "Projects", state.projects.length], ["✦", "Notes", state.notes.length]].map(([icon, label, value]) => (
-          <div className="stat-row" key={label}><span className="stat-icon" aria-hidden="true">{icon}</span><span>{label}</span><strong>{value}</strong></div>
+        {[["check-square", "Open tasks", open.length], ["clock", "Overdue", overdue.length], ["timer", "Est. workload", workloadText], ["folder", "Projects", state.projects.length], ["file-text", "Notes", state.notes.length]].map(([icon, label, value]) => (
+          <div className="stat-row" key={label}><span className="stat-icon" aria-hidden="true"><AppIcon name={icon} size={16} /></span><span>{label}</span><strong>{value}</strong></div>
         ))}
       </section>
     ),
@@ -507,12 +508,12 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
         </div>
         <div className="welcome-right-col">
           <ProductivityLevelBadge tasks={state.tasks} activity={state.activity || []} notes={state.notes || []} />
-          <div className="date-pill"><span className="date-icon" aria-hidden="true">▦</span><span><small>Today</small>{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span></div>
+          <div className="date-pill"><span className="date-icon" aria-hidden="true"><AppIcon name="calendar" size={16} /></span><span><small>Today</small>{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span></div>
         </div>
       </div>
 
       <div className="overview-focus-tip card-surface">
-        <span className="tip-sparkle-icon" aria-hidden="true">💡</span>
+        <span className="tip-sparkle-icon" aria-hidden="true"><AppIcon name="lightbulb" size={18} /></span>
         <div className="tip-content">
           <strong>Daily Focus Tip:</strong>
           <span>{FOCUS_TIPS[tipIndex]}</span>
@@ -523,12 +524,12 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
           onClick={() => setTipIndex(i => (i + 1) % FOCUS_TIPS.length)}
           title="Shuffle focus advice"
         >
-          🎲 Next tip
+          <AppIcon name="shuffle" size={13} /> Next tip
         </button>
       </div>
 
       <form onSubmit={handleQuickCapture} className="overview-inline-capture card-surface">
-        <span className="capture-icon" aria-hidden="true">⚡</span>
+        <span className="capture-icon" aria-hidden="true"><AppIcon name="zap" size={16} /></span>
         <input
           type="text"
           value={quickTitle}
@@ -551,11 +552,11 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
       </form>
 
       <div className="overview-quick-actions">
-        {[["task", "quick-task", "＋", "New task", "Capture the next step"], ["project", "quick-project", "▧", "New project", "Group related work"], ["note", "quick-note", "✎", "New note", "Write something down"]].map(([type, tone, icon, title, hint]) => (
+        {[["task", "quick-task", "plus", "New task", "Capture the next step"], ["project", "quick-project", "folder", "New project", "Group related work"], ["note", "quick-note", "edit", "New note", "Write something down"]].map(([type, tone, icon, title, hint]) => (
           <button key={type} className="overview-create-action" onClick={() => openCreate(type)}>
-            <span className={`quick-action-icon ${tone}`} aria-hidden="true">{icon}</span>
+            <span className={`quick-action-icon ${tone}`} aria-hidden="true"><AppIcon name={icon} size={17} /></span>
             <span className="quick-action-copy"><strong>{title}</strong><small>{hint}</small></span>
-            <span className="quick-arrow" aria-hidden="true">→</span>
+            <span className="quick-arrow" aria-hidden="true"><AppIcon name="arrow-right" size={15} /></span>
           </button>
         ))}
       </div>
@@ -627,7 +628,7 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
         subtitle: "Urgent & Important",
         desc: "Critical deadlines, urgent blockers & high impact",
         badgeClass: "matrix-badge-q1",
-        icon: "🔥",
+        icon: "flame",
         priority: "high",
         dueDate: today,
         tasks: q1
@@ -639,7 +640,7 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
         subtitle: "Not Urgent & Important",
         desc: "Strategic growth, deep work & proactive planning",
         badgeClass: "matrix-badge-q2",
-        icon: "🎯",
+        icon: "target",
         priority: "high",
         dueDate: addDays(today, 5),
         tasks: q2
@@ -651,7 +652,7 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
         subtitle: "Urgent & Not Important",
         desc: "Time-sensitive requests, routine tasks & errands",
         badgeClass: "matrix-badge-q3",
-        icon: "⚡",
+        icon: "zap",
         priority: "medium",
         dueDate: today,
         tasks: q3
@@ -663,7 +664,7 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
         subtitle: "Not Urgent & Not Important",
         desc: "Low-impact distractions & long-term backlog",
         badgeClass: "matrix-badge-q4",
-        icon: "📦",
+        icon: "archive",
         priority: "low",
         dueDate: "",
         tasks: q4
@@ -730,7 +731,7 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
         <div className="matrix-stats-pills">
           {quadrants.map(q => (
             <span key={q.id} className={`matrix-stat-pill ${q.badgeClass}`}>
-              <span className="pill-icon">{q.icon}</span> {q.num}: {q.tasks.length}
+              <AppIcon name={q.icon} size={13} /> {q.num}: {q.tasks.length}
             </span>
           ))}
         </div>
@@ -747,7 +748,7 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
           >
             <div className="quadrant-header">
               <div className="quadrant-title-group">
-                <span className="quadrant-icon">{q.icon}</span>
+                <span className={`quadrant-icon quadrant-icon-${q.id}`}><AppIcon name={q.icon} size={18} /></span>
                 <div>
                   <div className="quadrant-name-row">
                     <h3>{q.name}</h3>
@@ -800,19 +801,19 @@ function EisenhowerMatrix({ tasks, projects, taskActions, openCreate }) {
                           }}
                           aria-label={`Mark ${task.title} as done`}
                         >
-                          {done ? "✓" : ""}
+                          {done ? <AppIcon name="check" size={12} strokeWidth={3} /> : ""}
                         </button>
                         <div className="matrix-task-copy">
                           <strong className={done ? "task-title-done" : ""}>{task.title}</strong>
                           <div className="matrix-task-meta">
                             {task.dueDate && (
                               <span className={`meta-due ${isOverdue(task) ? "overdue" : ""}`}>
-                                📅 {formatDate(task.dueDate)}
+                                <AppIcon name="calendar" size={11} /> {formatDate(task.dueDate)}
                               </span>
                             )}
                             {task.projectId && (
                               <span className="meta-project">
-                                ▧ {projectName(projects, task.projectId)}
+                                <AppIcon name="folder" size={11} /> {projectName(projects, task.projectId)}
                               </span>
                             )}
                           </div>
@@ -901,14 +902,14 @@ export function TasksPage({ tasks, projects, openCreate, taskActions, savedViews
             className={`view-toggle-btn ${viewMode === "list" ? "active" : ""}`}
             onClick={() => setViewMode("list")}
           >
-            <span aria-hidden="true">▤</span> List
+            <AppIcon name="list" size={14} /> List
           </button>
           <button
             type="button"
             className={`view-toggle-btn ${viewMode === "matrix" ? "active" : ""}`}
             onClick={() => setViewMode("matrix")}
           >
-            <span aria-hidden="true">▦</span> Eisenhower Matrix
+            <AppIcon name="layout-grid" size={14} /> Eisenhower Matrix
           </button>
         </div>
         <button className="button button-primary" onClick={() => openCreate("task")}>New task</button>
@@ -926,7 +927,7 @@ export function TasksPage({ tasks, projects, openCreate, taskActions, savedViews
           <NaturalLanguageQuickAdd projects={projects} onAddTask={taskActions.onCreate || (taskData => openCreate("task", "", taskData))} />
 
           <div className="toolbar card-surface">
-            <label className="search-field"><input type="search" value={filters.query} onChange={setFilter("query")} placeholder="Filter tasks…" aria-label="Filter tasks" /></label>
+            <label className="search-field"><AppIcon name="search" size={16} className="search-svg-icon" /><input type="search" value={filters.query} onChange={setFilter("query")} placeholder="Filter tasks…" aria-label="Filter tasks" /></label>
             {[["all", "All"], ["open", "Open"], ...STATUSES].map(([value, label]) => (
               <button key={value} className={`filter-tab ${filters.status === value ? "active" : ""}`} onClick={() => setFilters(current => ({ ...current, status: value }))}>{label}</button>
             ))}
@@ -1056,14 +1057,14 @@ export function BoardPage({ tasks, projects, taskActions, openCreate }) {
             />
           </div>
           <div className="board-filter-group" role="group" aria-label="Filter board by priority">
-            {[["all", "All"], ["high", "⚡ High"], ["medium", "Medium"], ["low", "Low"]].map(([val, lbl]) => (
+            {[["all", "All"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]].map(([val, lbl]) => (
               <button
                 key={val}
                 type="button"
                 className={`filter-tab ${priorityFilter === val ? "active" : ""}`}
                 onClick={() => setPriorityFilter(val)}
               >
-                {lbl}
+                {val === "high" && <AppIcon name="zap" size={12} />} {lbl}
               </button>
             ))}
           </div>
@@ -1107,7 +1108,7 @@ export function BoardPage({ tasks, projects, taskActions, openCreate }) {
                     setNewCardTitle("");
                   }}
                 >
-                  ＋
+                  <AppIcon name="plus" size={15} />
                 </button>
               </div>
 
@@ -1129,7 +1130,7 @@ export function BoardPage({ tasks, projects, taskActions, openCreate }) {
 
               <div className="kanban-column-body">
                 {column.length === 0 && (
-                  <div className="kanban-empty-column"><span className="kanban-empty-icon" aria-hidden="true">▢</span><p>Nothing in {label.toLowerCase()}.</p></div>
+                  <div className="kanban-empty-column"><span className="kanban-empty-icon" aria-hidden="true"><AppIcon name="columns" size={20} /></span><p>Nothing in {label.toLowerCase()}.</p></div>
                 )}
                 {column.map(task => {
                   const subtasks = task.subtasks || [];
@@ -1166,7 +1167,7 @@ export function BoardPage({ tasks, projects, taskActions, openCreate }) {
                             title="Expand subtasks"
                           >
                             <span className="subtask-fraction">{doneSubtasks}/{subtasks.length} subtasks</span>
-                            <span className="subtask-chevron">{expandedCardId === task.id ? "▲" : "▼"}</span>
+                            <span className="subtask-chevron"><AppIcon name={expandedCardId === task.id ? "chevron-up" : "chevron-down"} size={13} /></span>
                           </button>
                           <div className="kanban-subtask-bar"><div className="kanban-subtask-fill" style={{ width: `${(doneSubtasks / subtasks.length) * 100}%` }} /></div>
                           {expandedCardId === task.id && (
@@ -1189,7 +1190,7 @@ export function BoardPage({ tasks, projects, taskActions, openCreate }) {
                       )}
                       {(task.tags || []).length > 0 && <div className="kanban-task-tags">{task.tags.map(tag => <span className="tag-chip" key={tag}>{tag}</span>)}</div>}
                       <div className="kanban-task-actions">
-                        <button aria-label="Move left" disabled={columnIndex === 0} onClick={() => taskActions.onStatus(task.id, STATUSES[columnIndex - 1][0])}>←</button>
+                        <button aria-label="Move left" disabled={columnIndex === 0} onClick={() => taskActions.onStatus(task.id, STATUSES[columnIndex - 1][0])}><AppIcon name="arrow-left" size={13} /></button>
                         {task.status !== "done" && (
                           <button
                             type="button"
@@ -1200,11 +1201,11 @@ export function BoardPage({ tasks, projects, taskActions, openCreate }) {
                               triggerConfetti();
                             }}
                           >
-                            ✓
+                            <AppIcon name="check" size={13} strokeWidth={2.5} />
                           </button>
                         )}
                         <button onClick={() => taskActions.onEdit(task)}>Edit</button>
-                        <button aria-label="Move right" disabled={columnIndex === STATUSES.length - 1} onClick={() => taskActions.onStatus(task.id, STATUSES[columnIndex + 1][0])}>→</button>
+                        <button aria-label="Move right" disabled={columnIndex === STATUSES.length - 1} onClick={() => taskActions.onStatus(task.id, STATUSES[columnIndex + 1][0])}><AppIcon name="arrow-right" size={13} /></button>
                       </div>
                     </article>
                   );
@@ -1309,9 +1310,9 @@ export function CalendarPage({ tasks, projects, onExportCalendar, openCreate, ta
 
       <section className="calendar-card">
         <div className="calendar-heading">
-          <button className="icon-button" aria-label="Previous month" onClick={() => setCursor(new Date(year, month - 1, 1))}>‹</button>
+          <button className="icon-button" aria-label="Previous month" onClick={() => setCursor(new Date(year, month - 1, 1))}><AppIcon name="chevron-left" size={16} /></button>
           <h2>{cursor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h2>
-          <button className="icon-button" aria-label="Next month" onClick={() => setCursor(new Date(year, month + 1, 1))}>›</button>
+          <button className="icon-button" aria-label="Next month" onClick={() => setCursor(new Date(year, month + 1, 1))}><AppIcon name="chevron-right" size={16} /></button>
           <button className="button calendar-today-button" onClick={() => selectDay(today)}>Today</button>
         </div>
         <div className="calendar-grid" role="grid">
@@ -1472,13 +1473,14 @@ export function FocusPage({ tasks, timer, onStart, onPause, onReset, onTaskChang
           onClick={() => setZenMode(z => !z)}
           title="Toggle distraction-free zen mode"
         >
-          {zenMode ? "✕ Exit Zen Mode" : "🪟 Zen Mode"}
+          <AppIcon name={zenMode ? "x" : "maximize"} size={14} />
+          {zenMode ? "Exit Zen Mode" : "Zen Mode"}
         </button>
       </PageIntro>
 
       <div className="focus-session-stats">
-        <span className="stats-pill">🔥 <strong>{sessionCount}</strong> sessions completed today</span>
-        {task && <span className="stats-pill stats-task-pill">🎯 Focus target: <strong>{task.title}</strong></span>}
+        <span className="stats-pill"><AppIcon name="flame" size={14} /> <strong>{sessionCount}</strong> sessions completed today</span>
+        {task && <span className="stats-pill stats-task-pill"><AppIcon name="target" size={14} /> Focus target: <strong>{task.title}</strong></span>}
       </div>
 
       <section className={`focus-timer-card ${zenMode ? "zen-mode-active" : ""}`}>
@@ -1489,7 +1491,7 @@ export function FocusPage({ tasks, timer, onStart, onPause, onReset, onTaskChang
             onClick={() => setZenMode(false)}
             aria-label="Exit Zen Mode"
           >
-            ✕ Exit Zen
+            <AppIcon name="x" size={14} /> Exit Zen
           </button>
         )}
         <div className={`timer-ring ${timer.running ? "timer-running" : ""}`} style={{ "--timer-progress": `${percent}%` }} role="timer" aria-label={`${clock} remaining`}>
@@ -1509,7 +1511,7 @@ export function FocusPage({ tasks, timer, onStart, onPause, onReset, onTaskChang
                 onClick={handleCompleteAndNext}
                 title="Mark this task done and focus on next"
               >
-                ✓ Mark done &amp; next
+                <AppIcon name="check" size={14} /> Mark done &amp; next
               </button>
             )}
           </div>
@@ -1530,7 +1532,7 @@ export function FocusPage({ tasks, timer, onStart, onPause, onReset, onTaskChang
         </div>
         <div className="focus-ambient-section">
           <div className="ambient-header">
-            <span className="ambient-title">🎧 Ambient Focus Sound</span>
+            <span className="ambient-title"><AppIcon name="headphones" size={15} /> Ambient Focus Sound</span>
             {ambientSound !== "off" && (
               <label className="ambient-vol-label">
                 <span>Vol</span>
@@ -1540,21 +1542,21 @@ export function FocusPage({ tasks, timer, onStart, onPause, onReset, onTaskChang
           </div>
           <div className="ambient-buttons">
             {[
-              ["off", "Off"],
-              ["rain", "🌧️ Rain"],
-              ["brown", "☕ Brown Noise"],
-              ["drone", "🧘 Zen Drone"],
-              ["campfire", "🔥 Campfire"],
-              ["stream", "🌊 Stream"],
-              ["forest", "🌲 Forest Birds"]
-            ].map(([type, label]) => (
+              ["off", "volume-x", "Off"],
+              ["rain", "cloud-rain", "Rain"],
+              ["brown", "coffee", "Brown Noise"],
+              ["drone", "wind", "Zen Drone"],
+              ["campfire", "flame", "Campfire"],
+              ["stream", "waves", "Stream"],
+              ["forest", "trees", "Forest Birds"]
+            ].map(([type, icon, label]) => (
               <button
                 key={type}
                 className={`ambient-btn ${ambientSound === type ? "active" : ""}`}
                 onClick={() => handleSoundSelect(type)}
                 type="button"
               >
-                {label}
+                <AppIcon name={icon} size={14} /> {label}
               </button>
             ))}
           </div>
@@ -1614,6 +1616,7 @@ function ActivityListInteractive({ items }) {
     <>
       <div className="toolbar card-surface">
         <label className="search-field">
+          <AppIcon name="search" size={16} className="search-svg-icon" />
           <input
             type="search"
             value={search}
@@ -1676,6 +1679,7 @@ export function ProjectsPage({ projects, tasks, openCreate, onDelete, onEdit, on
       </PageIntro>
       <div className="toolbar card-surface">
         <label className="search-field">
+          <AppIcon name="search" size={16} className="search-svg-icon" />
           <input
             type="search"
             value={search}
@@ -1708,7 +1712,7 @@ export function ProjectsPage({ projects, tasks, openCreate, onDelete, onEdit, on
               const percent = own.length ? Math.round((done / own.length) * 100) : 0;
               return (
                 <article key={project.id} className={`project-card project-${PROJECT_TONES[index % PROJECT_TONES.length]}`}>
-                  <span className="project-symbol" aria-hidden="true">▧</span>
+                  <span className="project-symbol" aria-hidden="true"><AppIcon name="folder" size={18} /></span>
                   <h2><button className="link-button" onClick={() => onOpen(project.id)}>{project.name}</button></h2>
                   {project.folder && <small>{project.folder}</small>}
                   {project.description && <p>{project.description}</p>}
@@ -1767,7 +1771,7 @@ export function ProjectDetailPage({ project, tasks, notes, activity, openCreate,
       </PageIntro>
 
       <form onSubmit={handleAddInlineTask} className="overview-inline-capture card-surface">
-        <span className="capture-icon" aria-hidden="true">＋</span>
+        <span className="capture-icon" aria-hidden="true"><AppIcon name="plus" size={16} /></span>
         <input
           type="text"
           value={inlineTaskTitle}
@@ -1808,7 +1812,7 @@ export function ProjectDetailPage({ project, tasks, notes, activity, openCreate,
             <div className="note-grid">
               {ownNotes.map(note => (
                 <article key={note.id} className="note-card">
-                  <span className="note-symbol" aria-hidden="true">✎</span>
+                  <span className="note-symbol" aria-hidden="true"><AppIcon name="file-text" size={16} /></span>
                   <h2>{note.title}</h2>
                   <p>{note.body}</p>
                   <div className="task-row-actions">
@@ -1867,7 +1871,7 @@ export function AssistantPage({ messages, aiConfigured, syncMode, onSend, onClea
       <div className="assistant-layout">
         <section className="chat-card">
           <div className="chat-topline">
-            <span className="assistant-avatar" aria-hidden="true">✦</span>
+            <span className="assistant-avatar" aria-hidden="true"><AppIcon name="sparkles" size={16} /></span>
             <strong>NexaFlow assistant</strong>
             <span className="assistant-badge">{aiConfigured ? "Connected" : "Not connected"}</span>
           </div>
@@ -1967,6 +1971,7 @@ export function NotesPage({ notes, projects, tasks, openCreate, onDelete, onEdit
       </PageIntro>
       <div className="toolbar card-surface">
         <label className="search-field">
+          <AppIcon name="search" size={16} className="search-svg-icon" />
           <input
             type="search"
             value={query}
@@ -2008,14 +2013,14 @@ export function NotesPage({ notes, projects, tasks, openCreate, onDelete, onEdit
               return (
                 <article key={note.id} className={`note-card ${isPinned ? "note-card-pinned" : ""}`}>
                   <div className="note-card-top-bar">
-                    <span className="note-symbol" aria-hidden="true">✎</span>
+                    <span className="note-symbol" aria-hidden="true"><AppIcon name="file-text" size={16} /></span>
                     <button
                       type="button"
                       className={`note-pin-btn ${isPinned ? "pinned" : ""}`}
                       onClick={() => togglePin(note.id)}
                       title={isPinned ? "Unpin note" : "Pin note to top"}
                     >
-                      📌 {isPinned ? "Pinned" : "Pin"}
+                      <AppIcon name="pin" size={12} /> {isPinned ? "Pinned" : "Pin"}
                     </button>
                   </div>
                   <h2>{note.title}</h2>
@@ -2034,7 +2039,7 @@ export function NotesPage({ notes, projects, tasks, openCreate, onDelete, onEdit
                       onClick={() => handleCopy(note)}
                       title="Copy note text"
                     >
-                      {copiedId === note.id ? "✓ Copied!" : "📋 Copy"}
+                      <AppIcon name={copiedId === note.id ? "check" : "copy"} size={12} /> {copiedId === note.id ? "Copied!" : "Copy"}
                     </button>
                     <button className="row-edit" onClick={() => onEdit(note)}>Edit</button>
                     <button className="row-delete" onClick={() => onDelete(note.id)}>Delete</button>
@@ -2104,26 +2109,26 @@ export function SettingsPage({
       {message && <p className="connection-banner" role="status">{message}</p>}
       <div className="settings-grid">
         <section className="settings-card">
-          <span className="settings-icon" aria-hidden="true">◐</span>
+          <span className="settings-icon" aria-hidden="true"><AppIcon name={darkMode ? "moon" : "sun"} size={18} /></span>
           <h2>Appearance</h2>
           <label className="checkbox-field"><input type="checkbox" checked={darkMode} onChange={onToggleTheme} /> Dark mode</label>
         </section>
 
         <section className="settings-card">
-          <span className="settings-icon settings-icon-mint" aria-hidden="true">◷</span>
+          <span className="settings-icon settings-icon-mint" aria-hidden="true"><AppIcon name="bell" size={18} /></span>
           <h2>Reminders</h2>
           <p>Get a browser notification when a task reminder is due.</p>
           <button className="button button-secondary" onClick={handleNotifications}>Enable browser reminders</button>
         </section>
 
         <section className="settings-card">
-          <span className="settings-icon" aria-hidden="true">✦</span>
+          <span className="settings-icon" aria-hidden="true"><AppIcon name="sparkles" size={18} /></span>
           <h2>AI assistant</h2>
           <p>{aiConfigured ? `Connected. Model: ${aiModel}.` : "No API key found. Add one to your local server's environment and restart it."}</p>
         </section>
 
         <section className="settings-card">
-          <span className="settings-icon settings-icon-mint" aria-hidden="true">⇅</span>
+          <span className="settings-icon settings-icon-mint" aria-hidden="true"><AppIcon name="database" size={18} /></span>
           <h2>Backup</h2>
           {dataFile && <p className="data-location">{dataFile}</p>}
           <div className="page-actions">
@@ -2138,7 +2143,7 @@ export function SettingsPage({
         </section>
 
         <section className="settings-card">
-          <span className="settings-icon" aria-hidden="true">▦</span>
+          <span className="settings-icon" aria-hidden="true"><AppIcon name="sliders" size={18} /></span>
           <h2>Overview layout</h2>
           {overviewPreferences.order.map((id, index) => {
             const panel = OVERVIEW_PANELS.find(item => item.id === id);
@@ -2147,8 +2152,8 @@ export function SettingsPage({
               <div key={id} className="stat-row">
                 <label className="checkbox-field"><input type="checkbox" checked={overviewPreferences.visible.includes(id)} onChange={() => toggleSection(id)} /> {panel.label}</label>
                 <span className="task-row-actions">
-                  <button className="icon-button" aria-label={`Move ${panel.label} up`} disabled={index === 0} onClick={() => moveSection(id, -1)}>↑</button>
-                  <button className="icon-button" aria-label={`Move ${panel.label} down`} disabled={index === overviewPreferences.order.length - 1} onClick={() => moveSection(id, 1)}>↓</button>
+                  <button className="icon-button" aria-label={`Move ${panel.label} up`} disabled={index === 0} onClick={() => moveSection(id, -1)}><AppIcon name="chevron-up" size={14} /></button>
+                  <button className="icon-button" aria-label={`Move ${panel.label} down`} disabled={index === overviewPreferences.order.length - 1} onClick={() => moveSection(id, 1)}><AppIcon name="chevron-down" size={14} /></button>
                 </span>
               </div>
             );
@@ -2156,7 +2161,7 @@ export function SettingsPage({
         </section>
 
         <section className="settings-card">
-          <span className="settings-icon settings-icon-mint" aria-hidden="true">☁</span>
+          <span className="settings-icon settings-icon-mint" aria-hidden="true"><AppIcon name="cloud" size={18} /></span>
           <h2>Sync</h2>
           <p className="connection-status">Mode: {syncSettings.mode}. {syncStatus}</p>
           {syncSettings.mode !== "local" && <button className="button button-secondary" onClick={onUseLocal}>Use this device only</button>}

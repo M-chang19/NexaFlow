@@ -1,6 +1,7 @@
 // src/ProductivityHeatmap.jsx
 // GitHub-style productivity completion heatmap and streak tracker
 import { useMemo, useState } from "react";
+import { AppIcon } from "./Icons.jsx";
 
 const pad = n => String(n).padStart(2, "0");
 function toKey(date) {
@@ -96,14 +97,14 @@ export function ProductivityHeatmap({ tasks = [], activity = [] }) {
         </div>
         <div className="heatmap-streak-badges">
           <div className="streak-pill">
-            <span className="streak-icon">🔥</span>
+            <span className="streak-icon"><AppIcon name="flame" size={16} /></span>
             <div>
               <strong>{stats.currentStreak} days</strong>
               <small>Current streak</small>
             </div>
           </div>
           <div className="streak-pill">
-            <span className="streak-icon">⚡</span>
+            <span className="streak-icon"><AppIcon name="zap" size={16} /></span>
             <div>
               <strong>{stats.totalCompletions} done</strong>
               <small>Last 12 weeks</small>

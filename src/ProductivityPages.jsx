@@ -1,8 +1,15 @@
 // src/ProductivityPages.jsx
+// Professional, polished redesign with crisp SVG icons, clean layout grids, and modern executive styling.
 import { useMemo, useState } from "react";
 import { triggerConfetti } from "./Gamification.jsx";
+import { AppIcon } from "./Icons.jsx";
+export { AppIcon };
 
 const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+/* ------------------------------------------------------------------ */
+/* Starter Templates (Clean SVG iconography)                          */
+/* ------------------------------------------------------------------ */
 
 const STARTER_TEMPLATES = [
   {
@@ -10,7 +17,8 @@ const STARTER_TEMPLATES = [
     title: "Weekly Review & Planning",
     category: "Routines",
     type: "task",
-    icon: "🔄",
+    iconName: "refresh",
+    accentColor: "indigo",
     priority: "high",
     estimatedMinutes: 30,
     tags: ["routine", "planning"],
@@ -28,7 +36,8 @@ const STARTER_TEMPLATES = [
     title: "Daily Morning Kickoff",
     category: "Routines",
     type: "task",
-    icon: "🌅",
+    iconName: "sun",
+    accentColor: "amber",
     priority: "medium",
     estimatedMinutes: 15,
     tags: ["routine", "daily"],
@@ -44,7 +53,8 @@ const STARTER_TEMPLATES = [
     title: "Deep Work Focus Block (45m)",
     category: "Routines",
     type: "task",
-    icon: "🧘",
+    iconName: "sparkles",
+    accentColor: "purple",
     priority: "high",
     estimatedMinutes: 45,
     tags: ["focus", "deep-work"],
@@ -56,11 +66,30 @@ const STARTER_TEMPLATES = [
     ]
   },
   {
+    id: "tpl-pomodoro-sprint",
+    title: "Pomodoro Deep Work Sprint (25m)",
+    category: "Routines",
+    type: "task",
+    iconName: "timer",
+    accentColor: "rose",
+    priority: "high",
+    estimatedMinutes: 25,
+    tags: ["pomodoro", "sprint"],
+    details: "High-intensity focused sprint: one task, 25 minutes, zero interruptions, quick checkpoint review.",
+    subtasks: [
+      "Select single priority item & close all other tabs",
+      "Set phone on Do Not Disturb",
+      "Run timer with ambient soundscape",
+      "Log completed output & take 5m rest"
+    ]
+  },
+  {
     id: "tpl-feature-launch",
     title: "Product Feature Launch",
     category: "Development",
     type: "project",
-    icon: "🚀",
+    iconName: "rocket",
+    accentColor: "blue",
     folder: "Engineering",
     tags: ["release", "feature"],
     details: "End-to-end milestone tracker for scoping, implementing, testing, and shipping a new user feature.",
@@ -77,7 +106,8 @@ const STARTER_TEMPLATES = [
     title: "Bug Triage & Resolution",
     category: "Development",
     type: "task",
-    icon: "🐛",
+    iconName: "bug",
+    accentColor: "emerald",
     priority: "high",
     estimatedMinutes: 30,
     tags: ["bug", "dev"],
@@ -90,11 +120,48 @@ const STARTER_TEMPLATES = [
     ]
   },
   {
+    id: "tpl-code-review",
+    title: "Peer Code Review",
+    category: "Development",
+    type: "task",
+    iconName: "code",
+    accentColor: "cyan",
+    priority: "medium",
+    estimatedMinutes: 20,
+    tags: ["review", "dev"],
+    details: "Thorough peer review checking architecture, edge cases, test coverage, and documentation.",
+    subtasks: [
+      "Verify PR matches issue requirements",
+      "Inspect edge cases and error handling",
+      "Check unit test coverage and CI results",
+      "Leave constructive feedback or approve"
+    ]
+  },
+  {
+    id: "tpl-design-system",
+    title: "Design System & UI Component Audit",
+    category: "Development",
+    type: "project",
+    iconName: "palette",
+    accentColor: "violet",
+    folder: "Design",
+    tags: ["ui", "design-system"],
+    details: "Audit components, ensure contrast ratios, test responsiveness, and verify theme consistency.",
+    subtasks: [
+      "Review color palette & contrast ratios (WCAG AAA)",
+      "Audit typography scale & line heights",
+      "Verify light/dark theme CSS variables",
+      "Test component responsiveness across mobile & desktop",
+      "Document component variants in storybook/spec"
+    ]
+  },
+  {
     id: "tpl-content-article",
     title: "Blog Post / Documentation Guide",
     category: "Content",
     type: "project",
-    icon: "📝",
+    iconName: "file-text",
+    accentColor: "amber",
     folder: "Marketing",
     tags: ["content", "writing"],
     details: "Full pipeline for researching, drafting, reviewing, and publishing high-impact content.",
@@ -111,7 +178,8 @@ const STARTER_TEMPLATES = [
     title: "Client Onboarding Sequence",
     category: "Operations",
     type: "project",
-    icon: "🤝",
+    iconName: "users",
+    accentColor: "sky",
     folder: "Operations",
     tags: ["client", "onboarding"],
     details: "Smooth handoff and onboarding checklist for new accounts and partnerships.",
@@ -123,62 +191,12 @@ const STARTER_TEMPLATES = [
     ]
   },
   {
-    id: "tpl-code-review",
-    title: "Peer Code Review",
-    category: "Development",
-    type: "task",
-    icon: "🔍",
-    priority: "medium",
-    estimatedMinutes: 20,
-    tags: ["review", "dev"],
-    details: "Thorough peer review checking architecture, edge cases, test coverage, and documentation.",
-    subtasks: [
-      "Verify PR matches issue requirements",
-      "Inspect edge cases and error handling",
-      "Check unit test coverage and CI results",
-      "Leave constructive feedback or approve"
-    ]
-  },
-  {
-    id: "tpl-pomodoro-sprint",
-    title: "Pomodoro Deep Work Sprint (25m)",
-    category: "Routines",
-    type: "task",
-    icon: "🍅",
-    priority: "high",
-    estimatedMinutes: 25,
-    tags: ["pomodoro", "sprint"],
-    details: "High-intensity focused sprint: one task, 25 minutes, zero interruptions, quick checkpoint review.",
-    subtasks: [
-      "Select single priority item & close all other tabs",
-      "Set phone on Do Not Disturb",
-      "Run timer with ambient soundscape",
-      "Log completed output & take 5m rest"
-    ]
-  },
-  {
-    id: "tpl-design-system",
-    title: "Design System & UI Component Audit",
-    category: "Development",
-    type: "project",
-    icon: "🎨",
-    folder: "Design",
-    tags: ["ui", "design-system"],
-    details: "Audit components, ensure contrast ratios, test responsiveness, and verify theme consistency.",
-    subtasks: [
-      "Review color palette & contrast ratios (WCAG AAA)",
-      "Audit typography scale & line heights",
-      "Verify light/dark theme CSS variables",
-      "Test component responsiveness across mobile & desktop",
-      "Document component variants in storybook/spec"
-    ]
-  },
-  {
     id: "tpl-incident-postmortem",
     title: "Incident Post-Mortem & Retrospective",
     category: "Operations",
     type: "project",
-    icon: "🚨",
+    iconName: "alert-triangle",
+    accentColor: "red",
     folder: "Operations",
     tags: ["incident", "postmortem"],
     details: "Blameless post-mortem framework to uncover root causes and prevent system outages.",
@@ -191,6 +209,10 @@ const STARTER_TEMPLATES = [
     ]
   }
 ];
+
+/* ------------------------------------------------------------------ */
+/* Templates Page                                                      */
+/* ------------------------------------------------------------------ */
 
 export function TemplatesPage({ templates, update, notify, logActivity, createItem }) {
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -205,7 +227,8 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
       ...t,
       isCustom: true,
       category: t.category || "My Custom",
-      icon: t.icon || (t.type === "project" ? "📁" : "📋"),
+      iconName: t.iconName || (t.type === "project" ? "folder" : "layers"),
+      accentColor: t.accentColor || "indigo",
       subtasks: t.subtasks || []
     }));
     return [...STARTER_TEMPLATES, ...customList];
@@ -274,6 +297,8 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
       type: newType,
       title,
       category: "My Custom",
+      iconName: newType === "project" ? "folder" : "sparkles",
+      accentColor: "indigo",
       details: String(data.get("details") || "").trim(),
       priority: String(data.get("priority") || "medium"),
       estimatedMinutes: Math.max(0, Number(data.get("estimatedMinutes") || 25)),
@@ -304,8 +329,10 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
     const duplicated = {
       id: makeId(),
       type: template.type,
-      title: `${template.title} (Copy)`,
+      title: `${template.title} (Custom)`,
       category: "My Custom",
+      iconName: template.iconName || "copy",
+      accentColor: template.accentColor || "indigo",
       details: template.details || "",
       priority: template.priority || "medium",
       estimatedMinutes: template.estimatedMinutes || 25,
@@ -363,6 +390,8 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
           type: t.type === "project" ? "project" : "task",
           title: String(t.title || "Imported Template").slice(0, 120),
           category: "My Custom",
+          iconName: t.iconName || "sparkles",
+          accentColor: "indigo",
           details: String(t.details || ""),
           priority: t.priority || "medium",
           estimatedMinutes: Math.max(0, Number(t.estimatedMinutes) || 25),
@@ -389,10 +418,12 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
   }
 
   return (
-    <section className="view active templates-view">
+    <section className="view active templates-view modern-productivity-page">
       <div className="page-intro templates-page-intro">
         <div>
-          <p className="eyebrow">REUSABLE WORKFLOWS & ROUTINES</p>
+          <p className="eyebrow">
+            <span className="eyebrow-dot" /> REUSABLE WORKFLOWS & ROUTINES
+          </p>
           <h1>Workflow Templates</h1>
           <p>Instantiate battle-tested routines, project scaffolds, and sprint checklists in one click.</p>
         </div>
@@ -401,13 +432,14 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
             className="button button-primary create-template-btn"
             onClick={() => setShowCreateModal(true)}
           >
-            ＋ Create Custom Template
+            <AppIcon name="plus" size={16} /> Create Custom Template
           </button>
         </div>
       </div>
 
-      <div className="templates-toolbar card-surface">
+      <div className="templates-toolbar card-surface modern-toolbar">
         <label className="search-field templates-search">
+          <AppIcon name="search" size={16} className="search-svg-icon" />
           <input
             type="search"
             value={searchQuery}
@@ -434,10 +466,10 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
             onClick={handleExportTemplates}
             title="Download JSON backup of templates"
           >
-            ⤓ Export
+            <AppIcon name="download" size={14} /> Export
           </button>
           <label className="button button-secondary button-small template-io-btn template-import-label" title="Upload JSON templates file">
-            ⤒ Import
+            <AppIcon name="upload" size={14} /> Import
             <input
               type="file"
               accept=".json,application/json"
@@ -458,7 +490,9 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
             <article className={`card-surface template-card modern-template-card ${template.isCustom ? "custom-card" : ""}`} key={template.id}>
               <div className="template-card-header">
                 <div className="template-icon-wrap">
-                  <span className="template-icon">{template.icon}</span>
+                  <div className={`template-svg-badge accent-${template.accentColor || "indigo"}`}>
+                    <AppIcon name={template.iconName || "layers"} size={20} />
+                  </div>
                   <span className={`template-type-badge type-${template.type}`}>
                     {template.type.toUpperCase()}
                   </span>
@@ -470,7 +504,7 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
                     title="Delete custom template"
                     aria-label={`Delete ${template.title}`}
                   >
-                    ×
+                    <AppIcon name="x" size={16} />
                   </button>
                 )}
               </div>
@@ -484,7 +518,9 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
                   <ul className="template-subtasks-list">
                     {displaySubtasks.map((st, i) => (
                       <li key={i}>
-                        <span className="subtask-bullet">✓</span>
+                        <span className="subtask-bullet">
+                          <AppIcon name="check" size={12} />
+                        </span>
                         <span>{st}</span>
                       </li>
                     ))}
@@ -505,12 +541,12 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
                 <div className="template-meta-pills">
                   {template.priority && (
                     <span className={`meta-pill priority-${template.priority}`}>
-                      ⚡ {template.priority}
+                      <AppIcon name="zap" size={12} /> {template.priority}
                     </span>
                   )}
                   {template.estimatedMinutes > 0 && (
                     <span className="meta-pill time-pill">
-                      ⏱ {template.estimatedMinutes}m
+                      <AppIcon name="clock" size={12} /> {template.estimatedMinutes}m
                     </span>
                   )}
                   {(template.tags || []).slice(0, 2).map(tag => (
@@ -527,13 +563,13 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
                     onClick={() => handleDuplicateTemplate(template)}
                     title="Duplicate as custom template"
                   >
-                    ⎘ Copy
+                    <AppIcon name="copy" size={14} /> Copy
                   </button>
                   <button
                     className="button button-primary template-use-btn"
                     onClick={() => handleUseTemplate(template)}
                   >
-                    Use Template →
+                    Use Template <AppIcon name="arrow-right" size={14} />
                   </button>
                 </div>
               </div>
@@ -544,7 +580,9 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
         {filteredTemplates.length === 0 && (
           <div className="empty-card template-empty-card">
             <div className="empty-state">
-              <span className="empty-icon">▤</span>
+              <span className="empty-icon-wrap">
+                <AppIcon name="layers" size={32} />
+              </span>
               <strong>No templates found</strong>
               <p>Try clearing your search or category filter.</p>
             </div>
@@ -554,68 +592,78 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
 
       {showCreateModal && (
         <div className="palette-backdrop" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-content template-modal-card" onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowCreateModal(false)}>×</button>
-            <form onSubmit={handleCreateCustom} className="create-form">
-              <h2>Create a Custom Template</h2>
-              <p className="modal-subtitle">Save a reusable outline for tasks or projects you create often.</p>
+          <div className="modal-content template-modal-card modern-modal-card" onClick={e => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowCreateModal(false)}>
+              <AppIcon name="x" size={18} />
+            </button>
+            <form onSubmit={handleCreateCustom} className="create-form modern-form-layout">
+              <div className="modal-title-row">
+                <div className="modal-icon-badge">
+                  <AppIcon name="sparkles" size={20} />
+                </div>
+                <div>
+                  <h2>Create a Custom Template</h2>
+                  <p className="modal-subtitle">Save a reusable outline for tasks or projects you create often.</p>
+                </div>
+              </div>
 
-              <div className="form-grid">
-                <label>
-                  Template Type
-                  <select value={newType} onChange={e => setNewType(e.target.value)}>
+              <div className="form-grid-modern">
+                <label className="form-field-label">
+                  <span className="label-text">Template Type</span>
+                  <select value={newType} onChange={e => setNewType(e.target.value)} className="form-input-modern">
                     <option value="task">Task Template</option>
                     <option value="project">Project Template</option>
                   </select>
                 </label>
-                <label>
-                  Template Name
-                  <input name="title" required maxLength={120} placeholder="e.g. Sprint Retrospective" />
+                <label className="form-field-label">
+                  <span className="label-text">Template Name</span>
+                  <input name="title" required maxLength={120} placeholder="e.g. Sprint Retrospective" className="form-input-modern" />
                 </label>
               </div>
 
-              <label>
-                Description / Purpose
-                <textarea name="details" rows="2" maxLength={1000} placeholder="What is this template for?" />
+              <label className="form-field-label">
+                <span className="label-text">Description / Purpose</span>
+                <textarea name="details" rows="2" maxLength={1000} placeholder="What is this template for?" className="form-input-modern" />
               </label>
 
               {newType === "task" ? (
-                <div className="form-grid">
-                  <label>
-                    Default Priority
-                    <select name="priority" defaultValue="medium">
+                <div className="form-grid-modern">
+                  <label className="form-field-label">
+                    <span className="label-text">Default Priority</span>
+                    <select name="priority" defaultValue="medium" className="form-input-modern">
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
                       <option value="high">High</option>
                     </select>
                   </label>
-                  <label>
-                    Estimated Duration (min)
-                    <input name="estimatedMinutes" type="number" min="0" max="1440" step="5" defaultValue="25" />
+                  <label className="form-field-label">
+                    <span className="label-text">Estimated Duration (min)</span>
+                    <input name="estimatedMinutes" type="number" min="0" max="1440" step="5" defaultValue="25" className="form-input-modern" />
                   </label>
                 </div>
               ) : (
-                <label>
-                  Project Folder
-                  <input name="folder" placeholder="e.g. Engineering, Marketing" />
+                <label className="form-field-label">
+                  <span className="label-text">Project Folder</span>
+                  <input name="folder" placeholder="e.g. Engineering, Marketing" className="form-input-modern" />
                 </label>
               )}
 
-              <label>
-                Subtasks / Checklist (one per line)
+              <label className="form-field-label">
+                <span className="label-text">Subtasks / Checklist (one per line)</span>
                 <textarea
                   name="subtasks"
                   rows="4"
                   placeholder={"Step 1: Gather background data\nStep 2: Draft proposal\nStep 3: Review with team"}
+                  className="form-input-modern"
                 />
               </label>
 
-              <label>
-                Tags (comma separated)
-                <input name="tags" placeholder="e.g. weekly, planning, routine" />
+              <label className="form-field-label">
+                <span className="label-text">Tags (comma separated)</span>
+                <input name="tags" placeholder="e.g. weekly, planning, routine" className="form-input-modern" />
               </label>
 
-              <div className="modal-actions">
+              <div className="modal-actions modern-modal-actions">
                 <button type="button" className="button button-secondary" onClick={() => setShowCreateModal(false)}>
                   Cancel
                 </button>
@@ -631,13 +679,24 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Goals & Milestones Page (Executive Redesign)                        */
+/* ------------------------------------------------------------------ */
+
 export function GoalsPage({ goals, projects, update, notify, logActivity }) {
   const [milestoneInputs, setMilestoneInputs] = useState({});
   const [goalFilter, setGoalFilter] = useState("all");
+  const [showGoalCreator, setShowGoalCreator] = useState(false);
 
   function createGoal(goal) {
-    update(current => ({ ...current, goals: [...(current.goals || []), goal], activity: logActivity(current, `Created goal: ${goal.title}`, goal.projectId) }));
-    notify("Goal added.");
+    update(current => ({
+      ...current,
+      goals: [...(current.goals || []), goal],
+      activity: logActivity(current, `Created goal: ${goal.title}`, goal.projectId)
+    }));
+    notify("Goal created successfully.");
+    setShowGoalCreator(false);
+    triggerConfetti();
   }
 
   function toggleGoalMilestone(goalId, milestoneId) {
@@ -645,7 +704,7 @@ export function GoalsPage({ goals, projects, update, notify, logActivity }) {
       let isNowComplete = false;
       const updatedGoals = (current.goals || []).map(goal => {
         if (goal.id !== goalId) return goal;
-        const milestones = goal.milestones.map(m => m.id === milestoneId ? { ...m, done: !m.done } : m);
+        const milestones = (goal.milestones || []).map(m => (m.id === milestoneId ? { ...m, done: !m.done } : m));
         if (milestones.length > 0 && milestones.every(m => m.done)) {
           isNowComplete = true;
         }
@@ -653,7 +712,7 @@ export function GoalsPage({ goals, projects, update, notify, logActivity }) {
       });
       if (isNowComplete) {
         triggerConfetti();
-        notify("🎉 Incredible! Goal 100% completed!");
+        notify("Goal 100% completed!");
       }
       return {
         ...current,
@@ -665,96 +724,391 @@ export function GoalsPage({ goals, projects, update, notify, logActivity }) {
   function addGoalMilestone(goalId, milestone) {
     update(current => ({
       ...current,
-      goals: (current.goals || []).map(goal => goal.id === goalId ? { ...goal, milestones: [...goal.milestones, milestone] } : goal)
+      goals: (current.goals || []).map(goal => (goal.id === goalId ? { ...goal, milestones: [...(goal.milestones || []), milestone] } : goal))
     }));
   }
 
   function deleteGoal(goalId) {
-    const goal = goals.find(item => item.id === goalId);
+    const goal = (goals || []).find(item => item.id === goalId);
     if (!goal || !window.confirm(`Delete goal "${goal.title}"?`)) return;
-    update(current => ({ ...current, goals: (current.goals || []).filter(item => item.id !== goalId), activity: logActivity(current, `Deleted goal: ${goal.title}`, goal.projectId) }));
+    update(current => ({
+      ...current,
+      goals: (current.goals || []).filter(item => item.id !== goalId),
+      activity: logActivity(current, `Deleted goal: ${goal.title}`, goal.projectId)
+    }));
     notify("Goal deleted.");
   }
 
+  // Pre-configured executive starter goals
+  function createStarterGoal(starter) {
+    createGoal({
+      id: makeId(),
+      title: starter.title,
+      targetDate: starter.targetDate,
+      projectId: "",
+      milestones: starter.milestones.map(m => ({ id: makeId(), title: m, done: false })),
+      createdAt: new Date().toISOString()
+    });
+  }
+
+  const allGoals = goals || [];
+  const achievedGoals = allGoals.filter(g => g.milestones?.length && g.milestones.every(m => m.done));
+  const activeGoals = allGoals.filter(g => !(g.milestones?.length && g.milestones.every(m => m.done)));
+  const totalMilestones = allGoals.reduce((sum, g) => sum + (g.milestones?.length || 0), 0);
+  const doneMilestones = allGoals.reduce((sum, g) => sum + (g.milestones?.filter(m => m.done).length || 0), 0);
+  const overallProgress = totalMilestones > 0 ? Math.round((doneMilestones / totalMilestones) * 100) : 0;
+
   const filteredGoals = useMemo(() => {
-    return (goals || []).filter(goal => {
+    return allGoals.filter(goal => {
       const milestones = goal.milestones || [];
       const isComplete = milestones.length > 0 && milestones.every(m => m.done);
       if (goalFilter === "active") return !isComplete;
       if (goalFilter === "completed") return isComplete;
       return true;
     });
-  }, [goals, goalFilter]);
+  }, [allGoals, goalFilter]);
 
-  return <section className="view active">
-    <div className="page-intro"><div><p className="eyebrow">BIG PICTURE, SMALL STEPS</p><h1>Goals &amp; milestones</h1><p>Keep outcomes visible and break them into milestones you can check off.</p></div></div>
-
-    <div className="toolbar card-surface">
-      <div className="board-filter-group" role="group" aria-label="Filter goals">
-        {[["all", `All (${(goals || []).length})`], ["active", `In progress (${(goals || []).filter(g => !(g.milestones?.length && g.milestones.every(m => m.done))).length})`], ["completed", `Achieved (${(goals || []).filter(g => g.milestones?.length && g.milestones.every(m => m.done)).length})`]].map(([val, lbl]) => (
+  return (
+    <section className="view active goals-view modern-productivity-page">
+      {/* Executive Intro */}
+      <div className="page-intro goals-page-intro">
+        <div>
+          <p className="eyebrow">
+            <span className="eyebrow-dot" /> STRATEGIC OUTCOMES & MILESTONES
+          </p>
+          <h1>Goals & Objectives</h1>
+          <p>Align daily execution with major outcomes. Break long-term vision into verifiable checkpoints.</p>
+        </div>
+        <div className="goals-intro-actions">
           <button
-            key={val}
-            type="button"
-            className={`filter-tab ${goalFilter === val ? "active" : ""}`}
-            onClick={() => setGoalFilter(val)}
+            className="button button-primary goals-add-btn"
+            onClick={() => setShowGoalCreator(prev => !prev)}
           >
-            {lbl}
+            <AppIcon name={showGoalCreator ? "x" : "plus"} size={16} />
+            {showGoalCreator ? "Close Form" : "Set New Goal"}
           </button>
-        ))}
+        </div>
       </div>
-    </div>
 
-    <form className="card-surface productivity-form" onSubmit={event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      createGoal({
-        id: makeId(),
-        title: String(data.get("title") || "").trim(),
-        targetDate: String(data.get("targetDate") || ""),
-        projectId: String(data.get("projectId") || ""),
-        milestones: String(data.get("milestones") || "").split("\n").map(title => title.trim()).filter(Boolean).slice(0, 40).map(title => ({ id: makeId(), title, done: false })),
-        createdAt: new Date().toISOString()
-      });
-      event.currentTarget.reset();
-    }}>
-      <h2>Set a goal</h2>
-      <div className="form-grid"><label>Goal<input name="title" required maxLength={120} placeholder="What outcome are you aiming for?" /></label><label>Target date<input name="targetDate" type="date" /></label></div>
-      {projects.length > 0 && <label>Related project (optional)<select name="projectId"><option value="">No project</option>{projects.map(project => <option value={project.id} key={project.id}>{project.name}</option>)}</select></label>}
-      <label>Milestones (one per line)<textarea name="milestones" rows="3" maxLength={2400} placeholder={"Define the first milestone\nThen the next one"} /></label>
-      <button className="button button-primary" type="submit">Add goal</button>
-    </form>
-    <div className="goal-list">
-      {filteredGoals.length ? filteredGoals.map(goal => {
-        const milestones = goal.milestones || [];
-        const complete = milestones.filter(item => item.done).length;
-        const progress = milestones.length ? Math.round(complete / milestones.length * 100) : 0;
-        const project = projects.find(item => item.id === goal.projectId);
-        const isAchieved = milestones.length > 0 && complete === milestones.length;
-
-        return <article className={`card-surface goal-card ${isAchieved ? "goal-card-achieved" : ""}`} key={goal.id}>
-          <div className="goal-card-heading">
-            <div>
-              <span className="template-kind">GOAL{project ? ` · ${project.name}` : ""}{isAchieved ? " · 🎉 ACHIEVED" : ""}</span>
-              <h2>{goal.title}</h2>
-            </div>
-            <button className="row-delete" onClick={() => deleteGoal(goal.id)} aria-label={`Delete goal ${goal.title}`}>×</button>
+      {/* Stats KPI Overview */}
+      <div className="goals-kpi-grid">
+        <div className="goal-kpi-card card-surface">
+          <div className="kpi-icon-wrap kpi-target">
+            <AppIcon name="target" size={22} />
           </div>
-          {goal.targetDate && (
-            <p className="goal-target">
-              Target · {new Date(`${goal.targetDate}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-            </p>
-          )}
-          <div className="progress-caption"><span>{complete} of {milestones.length} milestones</span><span>{progress}%</span></div><div className="progress-track"><div style={{ width: `${progress}%` }} /></div>
-          <div className="goal-milestones">{milestones.map(milestone => <label key={milestone.id}><input type="checkbox" checked={Boolean(milestone.done)} onChange={() => toggleGoalMilestone(goal.id, milestone.id)} /><span className={milestone.done ? "subtask-done" : ""}>{milestone.title}</span></label>)}</div>
-          <form className="goal-add-milestone" onSubmit={event => {
-            event.preventDefault();
-            const title = String(new FormData(event.currentTarget).get("milestone") || "").trim();
-            if (!title) return;
-            addGoalMilestone(goal.id, { id: makeId(), title, done: false });
-            setMilestoneInputs(current => ({ ...current, [goal.id]: "" }));
-          }}><input name="milestone" value={milestoneInputs[goal.id] || ""} onChange={event => setMilestoneInputs(current => ({ ...current, [goal.id]: event.target.value }))} maxLength={120} placeholder="Add a milestone…" /><button className="button button-secondary" type="submit">Add</button></form>
-        </article>;
-      }) : <div className="empty-card"><div className="empty-state"><span className="empty-icon">✦</span><strong>No goals in this view</strong><p>Choose an outcome and give it a few milestones.</p></div></div>}
-    </div>
-  </section>;
+          <div className="kpi-info">
+            <span className="kpi-label">Active Goals</span>
+            <strong className="kpi-value">{activeGoals.length}</strong>
+          </div>
+        </div>
+
+        <div className="goal-kpi-card card-surface">
+          <div className="kpi-icon-wrap kpi-trophy">
+            <AppIcon name="trophy" size={22} />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">Achieved</span>
+            <strong className="kpi-value">{achievedGoals.length}</strong>
+          </div>
+        </div>
+
+        <div className="goal-kpi-card card-surface">
+          <div className="kpi-icon-wrap kpi-check">
+            <AppIcon name="check-circle" size={22} />
+          </div>
+          <div className="kpi-info">
+            <span className="kpi-label">Milestones Checked</span>
+            <strong className="kpi-value">
+              {doneMilestones} / {totalMilestones} <small>({overallProgress}%)</small>
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Goal Creator Card (Modern Collapsible Layout) */}
+      {showGoalCreator && (
+        <div className="goal-creator-container card-surface">
+          <div className="creator-header">
+            <div className="creator-title-group">
+              <div className="creator-icon-badge">
+                <AppIcon name="flag" size={20} />
+              </div>
+              <div>
+                <h2>Set a Strategic Goal</h2>
+                <p>Define an ambitious objective with tangible milestone checkpoints.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setShowGoalCreator(false)}
+              aria-label="Close form"
+            >
+              <AppIcon name="x" size={18} />
+            </button>
+          </div>
+
+          <form
+            className="modern-form-layout"
+            onSubmit={event => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              createGoal({
+                id: makeId(),
+                title: String(data.get("title") || "").trim(),
+                targetDate: String(data.get("targetDate") || ""),
+                projectId: String(data.get("projectId") || ""),
+                milestones: String(data.get("milestones") || "")
+                  .split("\n")
+                  .map(title => title.trim())
+                  .filter(Boolean)
+                  .slice(0, 40)
+                  .map(title => ({ id: makeId(), title, done: false })),
+                createdAt: new Date().toISOString()
+              });
+              event.currentTarget.reset();
+            }}
+          >
+            <label className="form-field-label">
+              <span className="label-text">Goal Title / Objective *</span>
+              <input
+                name="title"
+                required
+                maxLength={120}
+                placeholder="e.g. Launch NexaFlow v2.0 on Product Hunt"
+                className="form-input-modern"
+              />
+            </label>
+
+            <div className="form-grid-modern">
+              <label className="form-field-label">
+                <span className="label-text">
+                  <AppIcon name="calendar" size={14} /> Target Completion Date
+                </span>
+                <input name="targetDate" type="date" className="form-input-modern" />
+              </label>
+
+              <label className="form-field-label">
+                <span className="label-text">
+                  <AppIcon name="folder" size={14} /> Related Project (Optional)
+                </span>
+                <select name="projectId" className="form-input-modern">
+                  <option value="">No project assigned</option>
+                  {projects.map(project => (
+                    <option value={project.id} key={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="form-field-label">
+              <span className="label-text">
+                <AppIcon name="check-circle" size={14} /> Milestones (one checkpoint per line)
+              </span>
+              <textarea
+                name="milestones"
+                rows="4"
+                maxLength={2400}
+                placeholder={"Finalize core feature set\nComplete QA & staging validation\nPrepare demo video and launch screenshots\nSchedule launch day announcements"}
+                className="form-input-modern"
+              />
+            </label>
+
+            <div className="creator-actions">
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => setShowGoalCreator(false)}
+              >
+                Cancel
+              </button>
+              <button className="button button-primary" type="submit">
+                <AppIcon name="target" size={16} /> Save & Activate Goal
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Filter Tabs Toolbar */}
+      <div className="toolbar card-surface modern-toolbar">
+        <div className="board-filter-group" role="group" aria-label="Filter goals">
+          {[
+            ["all", `All Goals (${allGoals.length})`],
+            ["active", `In Progress (${activeGoals.length})`],
+            ["completed", `Achieved (${achievedGoals.length})`]
+          ].map(([val, lbl]) => (
+            <button
+              key={val}
+              type="button"
+              className={`filter-tab ${goalFilter === val ? "active" : ""}`}
+              onClick={() => setGoalFilter(val)}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Goal Cards Grid */}
+      <div className="goal-grid-modern">
+        {filteredGoals.length ? (
+          filteredGoals.map(goal => {
+            const milestones = goal.milestones || [];
+            const complete = milestones.filter(item => item.done).length;
+            const progress = milestones.length ? Math.round((complete / milestones.length) * 100) : 0;
+            const project = projects.find(item => item.id === goal.projectId);
+            const isAchieved = milestones.length > 0 && complete === milestones.length;
+
+            return (
+              <article
+                className={`card-surface modern-goal-card ${isAchieved ? "goal-card-achieved" : ""}`}
+                key={goal.id}
+              >
+                <div className="goal-card-header">
+                  <div className="goal-badges-row">
+                    <span className={`goal-tag-pill ${isAchieved ? "pill-achieved" : "pill-active"}`}>
+                      <AppIcon name={isAchieved ? "trophy" : "target"} size={13} />
+                      {isAchieved ? "ACHIEVED" : "IN PROGRESS"}
+                    </span>
+                    {project && (
+                      <span className="goal-project-pill">
+                        <AppIcon name="folder" size={13} /> {project.name}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    className="row-delete goal-del-btn"
+                    onClick={() => deleteGoal(goal.id)}
+                    aria-label={`Delete goal ${goal.title}`}
+                    title="Delete goal"
+                  >
+                    <AppIcon name="trash" size={15} />
+                  </button>
+                </div>
+
+                <h2 className="goal-card-title">{goal.title}</h2>
+
+                {goal.targetDate && (
+                  <div className="goal-target-row">
+                    <AppIcon name="calendar" size={14} className="target-icon" />
+                    <span>
+                      Target:{" "}
+                      {new Date(`${goal.targetDate}T00:00:00`).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric"
+                      })}
+                    </span>
+                  </div>
+                )}
+
+                {/* Progress bar with percentage */}
+                <div className="goal-progress-section">
+                  <div className="progress-caption">
+                    <span className="milestones-counter">
+                      <strong>{complete}</strong> of {milestones.length} milestones complete
+                    </span>
+                    <span className="progress-percent-pill">{progress}%</span>
+                  </div>
+                  <div className="progress-track modern-progress-track">
+                    <div
+                      className={`progress-fill ${isAchieved ? "fill-achieved" : ""}`}
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Milestones Checklist */}
+                <div className="goal-milestones-list">
+                  {milestones.map(milestone => (
+                    <label key={milestone.id} className="milestone-checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(milestone.done)}
+                        onChange={() => toggleGoalMilestone(goal.id, milestone.id)}
+                      />
+                      <span className={`milestone-text ${milestone.done ? "milestone-done" : ""}`}>
+                        {milestone.title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                {/* Inline Milestone Quick-Add */}
+                <form
+                  className="goal-add-milestone-form"
+                  onSubmit={event => {
+                    event.preventDefault();
+                    const title = String(new FormData(event.currentTarget).get("milestone") || "").trim();
+                    if (!title) return;
+                    addGoalMilestone(goal.id, { id: makeId(), title, done: false });
+                    setMilestoneInputs(current => ({ ...current, [goal.id]: "" }));
+                  }}
+                >
+                  <input
+                    name="milestone"
+                    value={milestoneInputs[goal.id] || ""}
+                    onChange={event => setMilestoneInputs(current => ({ ...current, [goal.id]: event.target.value }))}
+                    maxLength={120}
+                    placeholder="+ Add next milestone..."
+                    className="milestone-quick-input"
+                  />
+                  {Boolean(milestoneInputs[goal.id]?.trim()) && (
+                    <button className="button button-primary button-small" type="submit">
+                      Add
+                    </button>
+                  )}
+                </form>
+              </article>
+            );
+          })
+        ) : (
+          <div className="empty-card modern-empty-card">
+            <div className="empty-state">
+              <div className="empty-icon-wrap">
+                <AppIcon name="target" size={36} />
+              </div>
+              <strong>No goals in this view</strong>
+              <p>Choose an outcome and break it into measurable checkpoints to drive momentum.</p>
+
+              <div className="starter-goals-prompt">
+                <span className="starter-prompt-label">Quick Starter Ambitions:</span>
+                <div className="starter-goals-chips">
+                  {[
+                    {
+                      title: "Ship MVP Launch on Product Hunt",
+                      targetDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+                      milestones: ["Finalize feature set", "Staging regression QA", "Demo video and assets", "Launch campaign"]
+                    },
+                    {
+                      title: "Achieve 100 Daily Active Users",
+                      targetDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+                      milestones: ["Customer feedback interviews", "Onboarding funnel polish", "Weekly changelog distribution"]
+                    },
+                    {
+                      title: "Complete Design System & Accessibility Audit",
+                      targetDate: new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10),
+                      milestones: ["Color contrast verification", "Keyboard navigation audit", "Component specs in docs"]
+                    }
+                  ].map(starter => (
+                    <button
+                      key={starter.title}
+                      type="button"
+                      className="starter-goal-chip"
+                      onClick={() => createStarterGoal(starter)}
+                    >
+                      <AppIcon name="plus" size={13} /> {starter.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }

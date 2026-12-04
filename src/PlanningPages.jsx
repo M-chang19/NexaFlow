@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { triggerConfetti } from "./Gamification.jsx";
+import { AppIcon } from "./Icons.jsx";
 
 const dateKey = (value = new Date()) => {
   const date = new Date(value);
@@ -135,7 +136,8 @@ export function PlanMyDay({ state, tasks, update, persist, notify, logActivity, 
         className="button button-secondary"
         onClick={() => setShowBacklog(s => !s)}
       >
-        {showBacklog ? "Hide Backlog" : `📋 Browse Backlog (${unscheduledTasks.length})`}
+        <AppIcon name="clipboard-list" size={15} />
+        {showBacklog ? "Hide Backlog" : `Browse Backlog (${unscheduledTasks.length})`}
       </button>
     </div>
 
@@ -184,11 +186,11 @@ export function PlanMyDay({ state, tasks, update, persist, notify, logActivity, 
             title="Mark completed"
             onClick={() => handleCompleteTask(task.id)}
           >
-            ✓ Done
+            <AppIcon name="check" size={13} /> Done
           </button>
-          <button className="row-edit" onClick={() => navigate("tasks")} aria-label={`Open task list for ${task.title}`}>↗</button>
+          <button className="row-edit" onClick={() => navigate("tasks")} aria-label={`Open task list for ${task.title}`}><AppIcon name="arrow-up-right" size={14} /></button>
         </div>
-      </article>) : <div className="empty-state"><span className="empty-icon">◷</span><strong>No tasks fit this plan yet</strong><p>Add or triage a task, or increase your available focus time.</p><button className="button button-secondary" onClick={() => navigate("tasks")}>View tasks</button></div>}
+      </article>) : <div className="empty-state"><span className="empty-icon"><AppIcon name="clock" size={28} /></span><strong>No tasks fit this plan yet</strong><p>Add or triage a task, or increase your available focus time.</p><button className="button button-secondary" onClick={() => navigate("tasks")}>View tasks</button></div>}
     </div>
     {plan.length > 0 && <div className="day-plan-footer"><p>Suggested times avoid focus blocks already on today’s calendar.</p><button className="button button-primary" onClick={() => schedulePlan(plan.map(item => ({ id: item.task.id, scheduledAt: item.scheduledAt })))}>Schedule this plan</button></div>}
     {tasks.some(task => task.status !== "done" && task.scheduledAt && dateKey(task.scheduledAt) === today) && <p className="planning-note">Tasks already scheduled today are left in place and their time is reserved.</p>}
@@ -301,7 +303,7 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
       <label htmlFor="quick-capture-title">What do you need to remember?</label>
       <div>
         <input id="quick-capture-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="Capture a task or idea (press Enter)…" autoComplete="off" />
-        <button className="button button-primary" type="submit">＋ Capture</button>
+        <button className="button button-primary" type="submit"><AppIcon name="plus" size={15} /> Capture</button>
       </div>
     </form>
 
@@ -318,7 +320,7 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
             onClick={() => handleScheduleToday(task.id)}
             title="Schedule for Today"
           >
-            📅 Today
+            <AppIcon name="calendar" size={13} /> Today
           </button>
           <button
             type="button"
@@ -326,7 +328,7 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
             onClick={() => handleSetPriority(task.id, task.priority === "high" ? "medium" : "high")}
             title="Toggle High Priority"
           >
-            ⚡ High
+            <AppIcon name="zap" size={13} /> High
           </button>
           {state.projects.length > 0 && (
             <select
@@ -343,9 +345,9 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
         <div className="inbox-actions">
           <button className="button button-secondary" onClick={() => onEdit(task)}>Edit</button>
           <button className="button button-primary" onClick={() => { onComplete(task.id); triggerConfetti(); }}>Complete</button>
-          <button className="row-delete" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`}>×</button>
+          <button className="row-delete" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`}><AppIcon name="x" size={14} /></button>
         </div>
-      </article>) : <div className="empty-state"><span className="empty-icon">✦</span><strong>Your inbox is clear</strong><p>Capture a thought now and organize it when you have a moment.</p></div>}
+      </article>) : <div className="empty-state"><span className="empty-icon"><AppIcon name="inbox" size={28} /></span><strong>Your inbox is clear</strong><p>Capture a thought now and organize it when you have a moment.</p></div>}
     </div>
   </section>;
 }
@@ -401,7 +403,8 @@ ${projects.map(p => {
           className="button button-secondary"
           onClick={copyWeeklyReport}
         >
-          {copiedReport ? "✓ Report Copied!" : "📋 Copy Weekly Report"}
+          <AppIcon name={copiedReport ? "check" : "copy"} size={14} />
+          {copiedReport ? "Report Copied!" : "Copy Weekly Report"}
         </button>
       </div>
     </div>
@@ -435,7 +438,7 @@ ${projects.map(p => {
               className="button button-small button-secondary celebrate-btn"
               onClick={() => triggerConfetti()}
             >
-              🎉 Celebrate!
+              <AppIcon name="trophy" size={14} /> Celebrate!
             </button>
           </article>
           <article className="card-surface">
@@ -477,7 +480,7 @@ ${projects.map(p => {
             <button className="link-button" onClick={() => navigate("tasks")}>Open tasks →</button>
           </div>
           {overdue.length === 0
-            ? <p className="planning-note">🎉 No overdue tasks! Your workspace is clear.</p>
+            ? <p className="planning-note">No overdue tasks! Your workspace is clear.</p>
             : overdue.map(t => (
               <div key={t.id} className="review-activity">
                 <div>
@@ -516,8 +519,8 @@ ${projects.map(p => {
         </section>
 
         <div className="day-plan-footer">
-          <button className="button button-secondary" onClick={() => setActiveStep(2)}>← Back</button>
-          <button className="button button-primary" onClick={() => navigate("tasks")}>Finish Review &amp; Go to Tasks ✓</button>
+          <button className="button button-secondary" onClick={() => setActiveStep(2)}><AppIcon name="arrow-left" size={14} /> Back</button>
+          <button className="button button-primary" onClick={() => navigate("tasks")}><AppIcon name="check" size={14} /> Finish Review &amp; Go to Tasks</button>
         </div>
       </div>
     )}

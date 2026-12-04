@@ -1,20 +1,22 @@
 // src/CommandPalette.jsx
 // Raycast / Linear style global Command Palette (Ctrl+K / Cmd+K)
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AppIcon } from "./Icons.jsx";
 
 const VIEWS = [
-  { id: "overview", label: "Overview", icon: "⌂", category: "Navigation" },
-  { id: "tasks", label: "My Tasks", icon: "✓", category: "Navigation" },
-  { id: "board", label: "Kanban Board", icon: "▦", category: "Navigation" },
-  { id: "calendar", label: "Calendar", icon: "📅", category: "Navigation" },
-  { id: "focus", label: "Focus Timer", icon: "⏱", category: "Navigation" },
-  { id: "projects", label: "Projects", icon: "📁", category: "Navigation" },
-  { id: "notes", label: "Notes", icon: "📝", category: "Navigation" },
-  { id: "goals", label: "Goals & Milestones", icon: "🎯", category: "Navigation" },
-  { id: "dayPlan", label: "Plan My Day", icon: "☀️", category: "Navigation" },
-  { id: "weeklyReview", label: "Weekly Review", icon: "📊", category: "Navigation" },
-  { id: "assistant", label: "AI Assistant", icon: "✦", category: "Navigation" },
-  { id: "settings", label: "Settings", icon: "⚙", category: "Navigation" }
+  { id: "overview", label: "Overview", icon: "home", category: "Navigation" },
+  { id: "tasks", label: "My Tasks", icon: "check-square", category: "Navigation" },
+  { id: "board", label: "Kanban Board", icon: "columns", category: "Navigation" },
+  { id: "calendar", label: "Calendar", icon: "calendar", category: "Navigation" },
+  { id: "focus", label: "Focus Timer", icon: "timer", category: "Navigation" },
+  { id: "projects", label: "Projects", icon: "folder", category: "Navigation" },
+  { id: "notes", label: "Notes", icon: "file-text", category: "Navigation" },
+  { id: "goals", label: "Goals & Milestones", icon: "target", category: "Navigation" },
+  { id: "templates", label: "Templates", icon: "layers", category: "Navigation" },
+  { id: "dayPlan", label: "Plan My Day", icon: "sunrise", category: "Navigation" },
+  { id: "weeklyReview", label: "Weekly Review", icon: "bar-chart", category: "Navigation" },
+  { id: "assistant", label: "AI Assistant", icon: "sparkles", category: "Navigation" },
+  { id: "settings", label: "Settings", icon: "settings", category: "Navigation" }
 ];
 
 export function CommandPalette({
@@ -52,35 +54,35 @@ export function CommandPalette({
         id: "act-new-task",
         label: "Create new task",
         category: "Action",
-        icon: "+",
+        icon: "plus",
         action: () => { onClose(); openCreate("task"); }
       },
       {
         id: "act-new-project",
         label: "Create new project",
         category: "Action",
-        icon: "+",
+        icon: "plus",
         action: () => { onClose(); openCreate("project"); }
       },
       {
         id: "act-new-note",
         label: "Create new note",
         category: "Action",
-        icon: "+",
+        icon: "plus",
         action: () => { onClose(); openCreate("note"); }
       },
       {
         id: "act-toggle-theme",
         label: `Switch to ${darkMode ? "Light" : "Dark"} mode`,
         category: "Action",
-        icon: darkMode ? "☀️" : "🌙",
+        icon: darkMode ? "sun" : "moon",
         action: () => { onClose(); onToggleTheme(); }
       },
       {
         id: "act-start-focus",
         label: "Start 25-minute focus session",
         category: "Action",
-        icon: "⏱",
+        icon: "timer",
         action: () => { onClose(); navigate("focus"); onStartFocus?.(); }
       }
     ];
@@ -113,7 +115,7 @@ export function CommandPalette({
             label: proj.name,
             sublabel: "Project",
             category: "Project",
-            icon: "📁",
+            icon: "folder",
             action: () => { onClose(); navigate("projects"); }
           });
         }
@@ -132,7 +134,7 @@ export function CommandPalette({
             label: task.title,
             sublabel: task.status === "done" ? "Completed task" : "Open task",
             category: "Task",
-            icon: task.status === "done" ? "✓" : "○",
+            icon: task.status === "done" ? "check-circle" : "circle",
             action: () => { onClose(); navigate("tasks"); }
           });
         }
@@ -151,7 +153,7 @@ export function CommandPalette({
             label: note.title || "Untitled note",
             sublabel: "Note",
             category: "Note",
-            icon: "📝",
+            icon: "file-text",
             action: () => { onClose(); navigate("notes"); }
           });
         }
@@ -206,7 +208,7 @@ export function CommandPalette({
     <div className="palette-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Command Palette">
       <div className="palette-card" onClick={e => e.stopPropagation()}>
         <div className="palette-search-wrapper">
-          <span className="palette-search-icon" aria-hidden="true">⌘</span>
+          <span className="palette-search-icon" aria-hidden="true"><AppIcon name="search" size={16} /></span>
           <input
             ref={inputRef}
             type="text"
@@ -230,7 +232,7 @@ export function CommandPalette({
                 onClick={item.action}
                 onMouseEnter={() => setSelectedIndex(index)}
               >
-                <span className="palette-item-icon">{item.icon}</span>
+                <span className="palette-item-icon"><AppIcon name={item.icon} size={15} /></span>
                 <span className="palette-item-label">{item.label}</span>
                 {item.sublabel && <span className="palette-item-sublabel">{item.sublabel}</span>}
                 <span className="palette-item-badge">{item.category}</span>

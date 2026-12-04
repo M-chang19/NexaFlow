@@ -1,21 +1,22 @@
 import "./landing.css";
+import { AppIcon } from "./Icons.jsx";
 
 const features = [
   {
     number: "01",
-    icon: "✦",
+    icon: "sparkles",
     title: "Get unstuck on the next step",
     description: "Break a big or messy problem into a small action. The optional assistant can help you think it through."
   },
   {
     number: "02",
-    icon: "▦",
+    icon: "columns",
     title: "Keep plans from getting scattered",
     description: "Bring projects, tasks, notes, and due dates together, then find them quickly with search and filters."
   },
   {
     number: "03",
-    icon: "◷",
+    icon: "timer",
     title: "Make room for focused work",
     description: "Choose one task, start a focus session, and return to your plan without juggling another tool."
   }
@@ -40,10 +41,10 @@ function WorkspacePreview() {
       <div className="preview-workspace">
         <aside className="preview-sidebar" aria-hidden="true">
           <div className="preview-mini-brand"><img className="preview-brand-mark" src="/icon.svg" alt="" /> NexaFlow</div>
-          <div className="preview-nav active"><span>◫</span> Overview</div>
-          <div className="preview-nav"><span>✓</span> My tasks</div>
-          <div className="preview-nav"><span>▦</span> Projects</div>
-          <div className="preview-nav"><span>▤</span> Notes</div>
+          <div className="preview-nav active"><span><AppIcon name="home" size={13} /></span> Overview</div>
+          <div className="preview-nav"><span><AppIcon name="check" size={13} /></span> My tasks</div>
+          <div className="preview-nav"><span><AppIcon name="folder" size={13} /></span> Projects</div>
+          <div className="preview-nav"><span><AppIcon name="file-text" size={13} /></span> Notes</div>
           <div className="preview-sidebar-foot"><span className="preview-avatar">Y</span><span>Your workspace<br /><small>Personal space</small></span></div>
         </aside>
         <div className="preview-main">
@@ -55,16 +56,16 @@ function WorkspacePreview() {
             <strong>Make room for<br />what matters.</strong>
             <p>One thoughtful step at a time.</p>
             <span className="preview-card-button">See your projects <b>→</b></span>
-            <div className="preview-orbit" aria-hidden="true"><span>✳</span></div>
+            <div className="preview-orbit" aria-hidden="true"><span><AppIcon name="sparkles" size={18} /></span></div>
           </div>
           <div className="preview-lower">
             <div className="preview-stat"><span>IN PROGRESS</span><strong>03</strong><i>across your projects</i></div>
-            <div className="preview-task"><span className="preview-check">✓</span><span><b>Write down the first idea</b><small>Personal project · Today</small></span></div>
+            <div className="preview-task"><span className="preview-check"><AppIcon name="check" size={11} strokeWidth={3} /></span><span><b>Write down the first idea</b><small>Personal project · Today</small></span></div>
           </div>
         </div>
       </div>
-      <div className="preview-float preview-float-note"><span>✦</span><div><b>A thought worth keeping</b><small>Saved with your project</small></div></div>
-      <div className="preview-float preview-float-focus"><span>◷</span><div><b>One thing at a time</b><small>Your focus session is ready</small></div></div>
+      <div className="preview-float preview-float-note"><span><AppIcon name="file-text" size={14} /></span><div><b>A thought worth keeping</b><small>Saved with your project</small></div></div>
+      <div className="preview-float preview-float-focus"><span><AppIcon name="timer" size={14} /></span><div><b>One thing at a time</b><small>Your focus session is ready</small></div></div>
     </div>
   );
 }
@@ -111,7 +112,7 @@ export default function LandingPage() {
           <div className="landing-feature-grid">
             {features.map(feature => (
               <article className="landing-feature" key={feature.number}>
-                <div className="landing-feature-top"><span className="landing-feature-icon" aria-hidden="true">{feature.icon}</span><span className="landing-feature-number">{feature.number}</span></div>
+                <div className="landing-feature-top"><span className="landing-feature-icon" aria-hidden="true"><AppIcon name={feature.icon} size={20} /></span><span className="landing-feature-number">{feature.number}</span></div>
                 <h3>{feature.title}</h3>
                 <p>{feature.description}</p>
               </article>

@@ -1,5 +1,6 @@
 // src/Gamification.jsx
 // Productivity XP & Gamification Engine + Lightweight Canvas Confetti
+import { AppIcon } from "./Icons.jsx";
 
 export function triggerConfetti() {
   try {
@@ -128,7 +129,7 @@ export function ProductivityLevelBadge({ tasks = [], activity = [], notes = [] }
   return (
     <div className="xp-level-badge card-surface" title={`Level ${stats.level}: ${stats.rank} (${stats.xp} XP total)`}>
       <div className="xp-badge-top">
-        <span className="xp-badge-icon">⭐</span>
+        <span className="xp-badge-icon"><AppIcon name="award" size={18} /></span>
         <div className="xp-badge-info">
           <strong>Level {stats.level} • {stats.rank}</strong>
           <small>{stats.xp} / {stats.nextThreshold} XP</small>
