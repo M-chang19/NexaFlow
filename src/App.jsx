@@ -5,7 +5,6 @@ import {
   AssistantPage,
   BoardPage,
   CalendarPage,
-  ConnectionStatus,
   CreateDialog,
   FirstRunDialog,
   FocusPage,
@@ -15,7 +14,6 @@ import {
   Overview,
   ProjectsPage,
   ProjectDetailPage,
-  SearchResults,
   SettingsPage,
   ShortcutsDialog,
   splitTags,
@@ -184,7 +182,6 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [createItem, setCreateItem] = useState(null);
   const [selectedProjectId, setSelectedProjectId] = useState("");
-  const [globalQuery, setGlobalQuery] = useState("");
   const [focusMessageId, setFocusMessageId] = useState("");
   const [installPrompt, setInstallPrompt] = useState(null);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem("nexaflow-theme") === "dark");
@@ -201,7 +198,6 @@ export default function App() {
   const saveQueue = useRef(Promise.resolve());
   const saveTimer = useRef(null);
   const toastTimer = useRef(null);
-  const searchInputRef = useRef(null);
   const undoRef = useRef(null);
   const firedReminderKeys = useRef(new Set());
   const syncWarningShown = useRef(false);
@@ -885,25 +881,6 @@ export default function App() {
     setTimer(current => ({ ...current, duration, remaining: duration * 60, running: false, endsAt: 0 }));
   }
 
-  function chooseSearchResult(item) {
-    setGlobalQuery("");
-    if (item.type === "task") {
-      const task = state.tasks.find(record => record.id === item.id);
-      if (task) openEdit("task", task);
-      navigate("tasks");
-    } else if (item.type === "project") {
-      setSelectedProjectId(item.id);
-      navigate("projectDetail");
-    } else if (item.type === "note") {
-      const note = state.notes.find(record => record.id === item.id);
-      if (note) openEdit("note", note);
-      navigate("notes");
-    } else {
-      setFocusMessageId(item.id);
-      navigate("assistant");
-    }
-  }
-
   async function create(item) {
     const now = new Date().toISOString();
     if (item.id) {
@@ -1391,39 +1368,44 @@ export default function App() {
       {mobileNavOpen && <button className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation" />}
       <aside id="workspace-navigation" className={`sidebar ${mobileNavOpen ? "mobile-open" : ""}`} aria-label="Main navigation">
         <a className="brand" href="#" onClick={event => { event.preventDefault(); navigate("overview"); }} aria-label="NexaFlow home"><img className="brand-logo-image" src="/icon.svg" alt="" /><span>Nexa<span className="brand-light">Flow</span></span></a>
-        <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Workspace pages">
           {[
-            { title: "PLAN", items: [["overview", "home", "Overview"], ["dayPlan", "sunrise", "Plan my day"], ["tasks", "check-square", "My tasks"], ["inbox", "inbox", "Quick capture"], ["board", "columns", "Kanban board"], ["calendar", "calendar", "Calendar"], ["goals", "target", "Goals"], ["weeklyReview", "bar-chart", "Weekly review"]] },
-            { title: "ORGANIZE", items: [["projects", "folder", "Projects"], ["notes", "file-text", "Notes"], ["templates", "layers", "Templates"], ["activity", "activity", "Activity"]] },
-            { title: "FOCUS", items: [["focus", "timer", "Focus timer"], ["assistant", "sparkles", "AI assistant"]] }
+            { title: "WORKSPACE", items: [["overview", "home", "Overview"], ["tasks", "check-square", "My tasks"], ["board", "columns", "Kanban board"], ["calendar", "calendar", "Calendar"], ["dayPlan", "sunrise", "Plan my day"], ["inbox", "inbox", "Quick capture"]] },
+            { title: "STRATEGY & FOCUS", items: [["goals", "target", "Goals"], ["projects", "folder", "Projects"], ["notes", "file-text", "Notes"], ["templates", "layers", "Templates"], ["focus", "timer", "Focus timer"], ["weeklyReview", "bar-chart", "Weekly review"], ["activity", "activity", "Activity"], ["assistant", "sparkles", "AI assistant"]] }
           ].map(group => <div className="nav-group" key={group.title}>
             <div className="nav-group-label" aria-hidden="true">{group.title}</div>
-            {group.items.map(([view, icon, label]) => <button key={view} className={`nav-item ${activeView === view || (view === "projects" && activeView === "projectDetail") ? "active" : ""}`} onClick={() => navigate(view)} title={label} aria-current={activeView === view || (view === "projects" && activeView === "projectDetail") ? "page" : undefined}><span className="nav-icon" aria-hidden="true"><AppIcon name={icon} size={16} /></span>{label}{view === "tasks" && <span className="nav-count">{openTaskCount}</span>}{view === "inbox" && state.tasks.some(task => task.inbox && task.status !== "done") && <span className="nav-count">{state.tasks.filter(task => task.inbox && task.status !== "done").length}</span>}{view === "assistant" && <span className="ai-nav-dot" aria-label="AI assistant" />}</button>)}
+            {group.items.map(([view, icon, label]) => <button key={view} className={`nav-item ${activeView === view || (view === "projects" && activeView === "projectDetail") ? "active" : ""}`} onClick={() => navigate(view)} title={label} aria-current={activeView === view || (view === "projects" && activeView === "projectDetail") ? "page" : undefined}><span className="nav-icon" aria-hidden="true"><AppIcon name={icon} size={16} /></span>{label}{view === "tasks" && openTaskCount > 0 && <span className="nav-count">{openTaskCount}</span>}{view === "inbox" && state.tasks.some(task => task.inbox && task.status !== "done") && <span className="nav-count">{state.tasks.filter(task => task.inbox && task.status !== "done").length}</span>}{view === "assistant" && <span className="ai-nav-dot" aria-label="AI assistant" />}</button>)}
           </div>)}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-tip"><span className="tip-sparkle"><AppIcon name="sparkles" size={14} /></span><p className="tip-title">A little more flow</p><p>Turn a big problem into one small next step.</p><button className="text-button" onClick={() => navigate("assistant")}>Talk it through <AppIcon name="arrow-right" size={13} /></button></div>
+          <button className="nav-item" onClick={toggleTheme} title={darkMode ? "Switch to light mode" : "Switch to dark mode"}>
+            <span className="nav-icon"><AppIcon name={darkMode ? "sun" : "moon"} size={16} /></span>
+            {darkMode ? "Light mode" : "Dark mode"}
+          </button>
           <button className={`nav-item settings-link ${activeView === "settings" ? "active" : ""}`} onClick={() => navigate("settings")} title="Settings"><span className="nav-icon"><AppIcon name="settings" size={16} /></span>Settings</button>
-          <div className="profile-row"><div className="avatar">N</div><div><strong>My workspace</strong><small>Personal space</small></div><span className="profile-menu"><AppIcon name="more-horizontal" size={16} /></span></div>
         </div>
       </aside>
       <div className="main-column">
         <header className="topbar">
           <button className="mobile-nav-toggle" aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileNavOpen} aria-controls="workspace-navigation" onClick={() => setMobileNavOpen(open => !open)}><AppIcon name={mobileNavOpen ? "x" : "menu"} size={18} /></button>
-          <div className="breadcrumb" aria-label={`Current page: ${VIEW_TITLES[activeView]}`}><span>My workspace</span><span className="breadcrumb-slash">/</span><strong>{VIEW_TITLES[activeView]}</strong></div>
+          <div className="breadcrumb" aria-label={`Current page: ${VIEW_TITLES[activeView]}`}><span>NexaFlow</span><span className="breadcrumb-slash">/</span><strong>{VIEW_TITLES[activeView]}</strong></div>
           <button
             className="command-bar-trigger"
             onClick={() => setCommandPaletteOpen(true)}
-            title="Open Command Palette (Ctrl+K / Cmd+K)"
+            title="Search or jump to any page (Ctrl+K / Cmd+K)"
             aria-label="Open Command Palette"
           >
-            <span className="command-bar-icon" aria-hidden="true"><AppIcon name="command" size={14} /></span>
+            <span className="command-bar-icon" aria-hidden="true"><AppIcon name="search" size={14} /></span>
             <span className="command-bar-text">Search tasks, projects, actions…</span>
             <kbd className="command-bar-kbd">Ctrl K</kbd>
           </button>
-          <div className="global-search-wrap"><input ref={searchInputRef} value={globalQuery} onChange={event => setGlobalQuery(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setGlobalQuery(""); }} placeholder="Filter…" title="Quick filter" aria-label="Quick filter" /><SearchResults query={globalQuery} state={state} onChoose={chooseSearchResult} /></div>
-          <div className="topbar-actions">{installPrompt && <button className="install-button" onClick={installApp}>Install app</button>}<ConnectionStatus online={isOnline} /><div className={`save-indicator ${saveStatus.kind}`} role="status" aria-live="polite" title={connectionError || "Your workspace save status"}><span className="save-dot" /><span>{saveStatus.label}</span></div><button className="icon-button" onClick={() => setShowShortcuts(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><AppIcon name="help-circle" size={16} /></button><button className="icon-button" onClick={() => navigate("settings")} aria-label="Settings" title="Settings"><AppIcon name="settings" size={16} /></button><div className="avatar avatar-small" aria-label="My workspace">N</div></div>
+          <div className="topbar-actions">
+            {installPrompt && <button className="install-button" onClick={installApp}>Install app</button>}
+            {!isOnline && <span className="network-status offline" role="status"><span className="network-dot" />Offline</span>}
+            <div className={`save-indicator ${saveStatus.kind}`} role="status" aria-live="polite" title={connectionError || "Your workspace save status"}><span className="save-dot" /><span>{saveStatus.label}</span></div>
+            <button className="icon-button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Light mode" : "Dark mode"}><AppIcon name={darkMode ? "sun" : "moon"} size={16} /></button>
+            <button className="icon-button" onClick={() => setShowShortcuts(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><AppIcon name="help-circle" size={16} /></button>
+          </div>
         </header>
         <main className="page-content">
           {connectionError && <div className="connection-banner" role="status" aria-live="polite"><strong>Working in offline mode.</strong><span>{connectionError} Changes are saved in this browser and will sync when the local server is reachable again.</span><button className="button button-secondary" onClick={retryConnection}>Retry connection</button></div>}

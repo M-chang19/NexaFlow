@@ -4,7 +4,7 @@ import { Component, useEffect, useMemo, useRef, useState } from "react";
 import { ProductivityHeatmap } from "./ProductivityHeatmap.jsx";
 import { NaturalLanguageQuickAdd } from "./NaturalLanguageQuickAdd.jsx";
 import { soundEngine } from "./SoundEngine.js";
-import { ProductivityLevelBadge, triggerConfetti } from "./Gamification.jsx";
+import { triggerConfetti } from "./Gamification.jsx";
 import { MarkdownViewer } from "./MarkdownViewer.jsx";
 import { AppIcon } from "./Icons.jsx";
 
@@ -371,17 +371,7 @@ export function SearchResults({ query, state, onChoose }) {
 /* Overview                                                            */
 /* ------------------------------------------------------------------ */
 
-const FOCUS_TIPS = [
-  "The Two-Minute Rule: If it takes less than 2 minutes, do it right now.",
-  "Eat That Frog: Tackle your highest-priority, most challenging task first.",
-  "Single-tasking: Zero context switches create deep flow states.",
-  "Timeboxing: Block a dedicated 25m focus window on your calendar.",
-  "Momentum over perfection: A done 80% is better than an unstarted 100%.",
-  "Inbox Zero: Your mind is for having ideas, not holding them. Capture everything."
-];
-
 export function Overview({ state, openCreate, navigate, taskActions, preferences, onOpenProject }) {
-  const [tipIndex, setTipIndex] = useState(0);
   const [quickTitle, setQuickTitle] = useState("");
   const [quickPriority, setQuickPriority] = useState("medium");
   const [quickProjectId, setQuickProjectId] = useState("");
@@ -398,7 +388,7 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
   const workloadText = totalEstimatedMinutes >= 60
     ? `${Math.floor(totalEstimatedMinutes / 60)}h ${totalEstimatedMinutes % 60}m`
     : `${totalEstimatedMinutes}m`;
-  const highPriority = open.filter(task => task.priority === "high").slice(0, 3);
+  const highPriority = open.filter(task => task.priority === "high").slice(0, 4);
   const suggestion = nextSteps[0];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -421,112 +411,71 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
     setQuickTitle("");
   }
 
-  const panels = {
-    hero: (
-      <section className="hero-card">
-        <p className="hero-kicker"><span className="hero-kicker-dot" /> Today</p>
-        <h2>{dueToday.length ? `${dueToday.length} ${dueToday.length === 1 ? "task is" : "tasks are"} due today` : "Nothing is due today"}{overdue.length ? `, ${overdue.length} overdue` : ""}.</h2>
-        <p>{suggestion ? `Start with “${suggestion.title}”, then keep going from there.` : "Add a task to give the day a direction."}</p>
-        <div className="page-actions">
-          <button className="button button-light" onClick={() => navigate("dayPlan")}>Plan my day</button>
-          <button className="button button-light" onClick={() => navigate("focus")}>Start focusing</button>
-        </div>
-        <span className="hero-art" aria-hidden="true"><AppIcon name="sparkles" size={48} strokeWidth={1.6} /></span>
-      </section>
-    ),
-    tasks: (
-      <section className="section-block">
-        <SectionHeading title="Next steps" count={open.length}>
-          <div className="overview-task-filters">
-            {[["all", "All"], ["today", "Due today"], ["high", "High Priority"]].map(([val, lbl]) => (
-              <button
-                key={val}
-                type="button"
-                className={`filter-tab ${nextStepFilter === val ? "active" : ""}`}
-                onClick={() => setNextStepFilter(val)}
-              >
-                {val === "high" && <AppIcon name="zap" size={12} />} {lbl}
-              </button>
-            ))}
-            <button className="link-button" onClick={() => navigate("tasks")}>View all →</button>
-          </div>
-        </SectionHeading>
-        {filteredNextSteps.length === 0
-          ? <div className="card-surface"><Empty title="No tasks match this filter">Try selecting a different filter or add a task below.</Empty></div>
-          : <div className="task-list card-surface">{filteredNextSteps.map(task => <TaskRow key={task.id} task={task} projects={state.projects} taskActions={taskActions} />)}</div>}
-      </section>
-    ),
-    insights: (
-      <section className="insights-card card-surface">
-        <SectionHeading title="Progress and priorities" />
-        <div className="progress-track" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Tasks completed"><div style={{ width: `${percent}%` }} /></div>
-        <p>{doneCount} of {state.tasks.length} tasks done ({percent}%).</p>
-        {highPriority.length > 0 && (
-          <ul className="task-subtasks">
-            {highPriority.map(task => <li key={task.id}><button className="link-button" onClick={() => taskActions.onEdit(task)}>{task.title}</button></li>)}
-          </ul>
-        )}
-      </section>
-    ),
-    activity: (
-      <section className="section-block">
-        <SectionHeading title="Recent activity"><button className="link-button" onClick={() => navigate("activity")}>View all</button></SectionHeading>
-        {(state.activity || []).length === 0
-          ? <div className="card-surface"><Empty title="No activity yet">Changes you make will show up here.</Empty></div>
-          : <ul className="activity-list card-surface">{state.activity.slice(0, 5).map(item => <li className="activity-item" key={item.id}><span>{item.label}</span><small>{formatDateTime(item.createdAt)}</small></li>)}</ul>}
-      </section>
-    ),
-    stats: (
-      <section className="stats-card card-surface">
-        <SectionHeading title="Workspace summary" />
-        {[["check-square", "Open tasks", open.length], ["clock", "Overdue", overdue.length], ["timer", "Est. workload", workloadText], ["folder", "Projects", state.projects.length], ["file-text", "Notes", state.notes.length]].map(([icon, label, value]) => (
-          <div className="stat-row" key={label}><span className="stat-icon" aria-hidden="true"><AppIcon name={icon} size={16} /></span><span>{label}</span><strong>{value}</strong></div>
-        ))}
-      </section>
-    ),
-    focus: (
-      <section className="focus-card card-surface">
-        <SectionHeading title="Focus suggestion" />
-        {suggestion
-          ? <><p>Give “{suggestion.title}” a full 25 minutes.</p><button className="link-button" onClick={() => navigate("focus")}>Open the focus timer</button></>
-          : <p>Add a task, then pick one to focus on.</p>}
-      </section>
-    )
-  };
-
   const visible = new Set(preferences.visible);
-  const ordered = preferences.order.filter(id => visible.has(id));
-  const renderGroup = ids => ordered.filter(id => ids.includes(id)).map(id => <div key={id}>{panels[id]}</div>);
 
   return (
-    <>
+    <div className="overview-studio">
       <div className="welcome-row">
         <div>
-          <p className="eyebrow"><span className="eyebrow-line" /> Overview</p>
-          <h1>{greeting}. <span className="headline-accent">Let’s make progress.</span></h1>
-          <p className="welcome-copy">{open.length} open {open.length === 1 ? "task" : "tasks"} across {state.projects.length} {state.projects.length === 1 ? "project" : "projects"}.</p>
+          <p className="eyebrow"><span className="eyebrow-line" /> Workspace Overview</p>
+          <h1>{greeting}. <span className="headline-accent">Stay in flow.</span></h1>
+          <p className="welcome-copy">
+            {open.length} open {open.length === 1 ? "task" : "tasks"} across {state.projects.length} {state.projects.length === 1 ? "project" : "projects"}
+            {overdue.length > 0 ? ` · ${overdue.length} overdue` : ""}.
+          </p>
         </div>
         <div className="welcome-right-col">
-          <ProductivityLevelBadge tasks={state.tasks} activity={state.activity || []} notes={state.notes || []} />
-          <div className="date-pill"><span className="date-icon" aria-hidden="true"><AppIcon name="calendar" size={16} /></span><span><small>Today</small>{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span></div>
+          <div className="date-pill">
+            <span className="date-icon" aria-hidden="true"><AppIcon name="calendar" size={15} /></span>
+            <span><small>Today</small>{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
+          </div>
+          <button className="button button-secondary" onClick={() => navigate("dayPlan")}>
+            <AppIcon name="sunrise" size={15} /> Plan day
+          </button>
+          <button className="button button-primary" onClick={() => openCreate("task")}>
+            <AppIcon name="plus" size={15} /> New task
+          </button>
         </div>
       </div>
 
-      <div className="overview-focus-tip card-surface">
-        <span className="tip-sparkle-icon" aria-hidden="true"><AppIcon name="lightbulb" size={18} /></span>
-        <div className="tip-content">
-          <strong>Daily Focus Tip:</strong>
-          <span>{FOCUS_TIPS[tipIndex]}</span>
+      {(visible.has("stats") || visible.has("hero")) && (
+        <div className="overview-kpi-bento">
+          <div className="kpi-bento-card card-surface">
+            <div className="kpi-bento-top">
+              <span>Open Tasks</span>
+              <span className="kpi-bento-icon tone-indigo"><AppIcon name="check-square" size={16} /></span>
+            </div>
+            <strong>{open.length}</strong>
+            <small>{highPriority.length} high priority</small>
+          </div>
+          <div className="kpi-bento-card card-surface">
+            <div className="kpi-bento-top">
+              <span>Due Today</span>
+              <span className={`kpi-bento-icon ${overdue.length > 0 ? "tone-rose" : "tone-amber"}`}><AppIcon name="clock" size={16} /></span>
+            </div>
+            <strong>{dueToday.length}</strong>
+            <small>{overdue.length > 0 ? `${overdue.length} overdue need attention` : "Schedule on track"}</small>
+          </div>
+          <div className="kpi-bento-card card-surface">
+            <div className="kpi-bento-top">
+              <span>Focus Workload</span>
+              <span className="kpi-bento-icon tone-cyan"><AppIcon name="timer" size={16} /></span>
+            </div>
+            <strong>{workloadText}</strong>
+            <small>{state.projects.length} active {state.projects.length === 1 ? "project" : "projects"}</small>
+          </div>
+          <div className="kpi-bento-card card-surface">
+            <div className="kpi-bento-top">
+              <span>Completion</span>
+              <span className="kpi-bento-icon tone-emerald"><AppIcon name="check-circle" size={16} /></span>
+            </div>
+            <strong>{percent}%</strong>
+            <div className="progress-track kpi-mini-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Tasks completed">
+              <div style={{ width: `${percent}%` }} />
+            </div>
+          </div>
         </div>
-        <button
-          type="button"
-          className="button button-small button-secondary tip-shuffle-btn"
-          onClick={() => setTipIndex(i => (i + 1) % FOCUS_TIPS.length)}
-          title="Shuffle focus advice"
-        >
-          <AppIcon name="shuffle" size={13} /> Next tip
-        </button>
-      </div>
+      )}
 
       <form onSubmit={handleQuickCapture} className="overview-inline-capture card-surface">
         <span className="capture-icon" aria-hidden="true"><AppIcon name="zap" size={16} /></span>
@@ -538,9 +487,9 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
           aria-label="Quick capture task"
         />
         <select value={quickPriority} onChange={e => setQuickPriority(e.target.value)} aria-label="Priority">
-          <option value="low">Low priority</option>
-          <option value="medium">Medium priority</option>
-          <option value="high">High priority</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
         </select>
         {state.projects.length > 0 && (
           <select value={quickProjectId} onChange={e => setQuickProjectId(e.target.value)} aria-label="Project">
@@ -551,39 +500,114 @@ export function Overview({ state, openCreate, navigate, taskActions, preferences
         <button type="submit" className="button button-primary">Add Task</button>
       </form>
 
-      <div className="overview-quick-actions">
-        {[["task", "quick-task", "plus", "New task", "Capture the next step"], ["project", "quick-project", "folder", "New project", "Group related work"], ["note", "quick-note", "edit", "New note", "Write something down"]].map(([type, tone, icon, title, hint]) => (
-          <button key={type} className="overview-create-action" onClick={() => openCreate(type)}>
-            <span className={`quick-action-icon ${tone}`} aria-hidden="true"><AppIcon name={icon} size={17} /></span>
-            <span className="quick-action-copy"><strong>{title}</strong><small>{hint}</small></span>
-            <span className="quick-arrow" aria-hidden="true"><AppIcon name="arrow-right" size={15} /></span>
-          </button>
-        ))}
-      </div>
-
-      {state.projects.length > 0 && (
-        <div className="overview-project-chips">
-          <span className="chips-label">Jump to project:</span>
-          {state.projects.map(p => (
-            <button
-              key={p.id}
-              type="button"
-              className="project-chip-btn"
-              onClick={() => onOpenProject ? onOpenProject(p.id) : navigate("projects")}
-              title={`View ${p.name}`}
-            >
-              <i className="chip-dot" />{p.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <ProductivityHeatmap tasks={state.tasks} activity={state.activity || []} />
       <div className="overview-grid">
-        <div className="overview-main">{renderGroup(OVERVIEW_GROUPS.main)}</div>
-        <div className="overview-side">{renderGroup(OVERVIEW_GROUPS.side)}</div>
+        <div className="overview-main">
+          {visible.has("tasks") && (
+            <section className="section-block">
+              <SectionHeading title="Next steps" count={open.length}>
+                <div className="overview-task-filters">
+                  {[["all", "All"], ["today", "Due today"], ["high", "High"]].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`filter-tab ${nextStepFilter === val ? "active" : ""}`}
+                      onClick={() => setNextStepFilter(val)}
+                    >
+                      {val === "high" && <AppIcon name="zap" size={12} />} {lbl}
+                    </button>
+                  ))}
+                  <button className="link-button" onClick={() => navigate("tasks")}>View all →</button>
+                </div>
+              </SectionHeading>
+              {filteredNextSteps.length === 0
+                ? <div className="card-surface"><Empty title="No tasks match this filter">Try selecting a different filter or add a task above.</Empty></div>
+                : <div className="task-list card-surface">{filteredNextSteps.map(task => <TaskRow key={task.id} task={task} projects={state.projects} taskActions={taskActions} />)}</div>}
+            </section>
+          )}
+
+          <ProductivityHeatmap tasks={state.tasks} activity={state.activity || []} />
+
+          {visible.has("activity") && (
+            <section className="section-block">
+              <SectionHeading title="Recent activity"><button className="link-button" onClick={() => navigate("activity")}>View all</button></SectionHeading>
+              {(state.activity || []).length === 0
+                ? <div className="card-surface"><Empty title="No activity yet">Changes you make will show up here.</Empty></div>
+                : <ul className="activity-list card-surface">{state.activity.slice(0, 5).map(item => <li className="activity-item" key={item.id}><span>{item.label}</span><small>{formatDateTime(item.createdAt)}</small></li>)}</ul>}
+            </section>
+          )}
+        </div>
+
+        <div className="overview-side">
+          {visible.has("focus") && (
+            <section className="focus-card card-surface">
+              <div className="focus-card-header">
+                <span className="focus-card-badge"><AppIcon name="timer" size={15} /> Ready to focus</span>
+              </div>
+              {suggestion ? (
+                <>
+                  <h3>{suggestion.title}</h3>
+                  <p>Lock in for a dedicated 25-minute deep work session with ambient focus sound.</p>
+                  <button className="button button-primary" onClick={() => navigate("focus")}>
+                    Start focus session <AppIcon name="arrow-right" size={14} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h3>Clear runway</h3>
+                  <p>Add a task to start a focused work sprint.</p>
+                  <button className="button button-secondary" onClick={() => navigate("focus")}>Open focus timer</button>
+                </>
+              )}
+            </section>
+          )}
+
+          <section className="stats-card card-surface">
+            <SectionHeading title="Projects">
+              <button className="link-button" onClick={() => openCreate("project")}>+ New</button>
+            </SectionHeading>
+            {state.projects.length === 0 ? (
+              <p className="overview-muted-copy">No projects yet. Group related tasks and notes together.</p>
+            ) : (
+              <div className="overview-projects-mini">
+                {state.projects.slice(0, 5).map(p => {
+                  const own = state.tasks.filter(t => t.projectId === p.id);
+                  const done = own.filter(t => t.status === "done").length;
+                  const pct = own.length ? Math.round((done / own.length) * 100) : 0;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="overview-project-row"
+                      onClick={() => onOpenProject ? onOpenProject(p.id) : navigate("projects")}
+                    >
+                      <div className="overview-project-row-top">
+                        <strong>{p.name}</strong>
+                        <span>{done}/{own.length}</span>
+                      </div>
+                      <div className="progress-track"><div style={{ width: `${pct}%` }} /></div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {visible.has("insights") && highPriority.length > 0 && (
+            <section className="insights-card card-surface">
+              <SectionHeading title="High priority" count={highPriority.length} />
+              <div className="overview-priority-list">
+                {highPriority.map(task => (
+                  <button key={task.id} type="button" className="overview-priority-item" onClick={() => taskActions.onEdit(task)}>
+                    <span className="priority-dot-indicator" />
+                    <span>{task.title}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
