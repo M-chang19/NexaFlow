@@ -10,7 +10,8 @@ export const DEFAULT_SYNC_SETTINGS = {
 
 function isValidWorkspace(value) {
   return value && typeof value === "object" && !Array.isArray(value) &&
-    ["projects", "tasks", "notes", "messages"].every(key => Array.isArray(value[key]));
+    ["projects", "tasks", "notes", "messages"].every(key => Array.isArray(value[key])) &&
+    ["activity", "goals", "templates"].every(key => value[key] === undefined || Array.isArray(value[key]));
 }
 
 export function readSyncSettings() {
@@ -20,6 +21,8 @@ export function readSyncSettings() {
     return {
       ...DEFAULT_SYNC_SETTINGS,
       ...saved,
+      selfHostedUrl: typeof saved.selfHostedUrl === "string" ? saved.selfHostedUrl : typeof saved.serverUrl === "string" ? saved.serverUrl : "",
+      selfHostedToken: typeof saved.selfHostedToken === "string" ? saved.selfHostedToken : typeof saved.serverToken === "string" ? saved.serverToken : "",
       mode: ["local", "supabase", "self-hosted"].includes(saved.mode) ? saved.mode : "local"
     };
   } catch (error) {
@@ -70,7 +73,7 @@ async function readResponse(response) {
   }
   if (!response.ok) {
     const message = result.msg || result.message || result.error_description || result.error;
-    if (response.status === 409 || response.status === 412) {
+    if (response.status === 409 || response.status === 412 || result.code === "40001") {
       throw new Error("This workspace changed on another device. Reload the cloud copy before editing further.");
     }
     throw new Error(typeof message === "string" ? message : `Sync request failed (${response.status}).`);
@@ -79,7 +82,9 @@ async function readResponse(response) {
 }
 
 export async function authenticateSupabase(settings, action, email, password) {
-  const route = action === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+  const route = action === "sign-up" || action === "signup"
+    ? "/auth/v1/signup"
+    : "/auth/v1/token?grant_type=password";
   const { url, key } = supabaseUrl(settings, route);
   const result = await readResponse(await fetch(url, {
     method: "POST",
@@ -156,48 +161,35 @@ async function supabaseRequest(settings, session, endpoint, options = {}) {
 export async function readSupabaseWorkspace(settings, session) {
   const userId = session?.user?.id;
   if (!userId) throw new Error("Your Supabase session is missing its account ID. Sign in again.");
-  const rows = await supabaseRequest(
-    settings,
-    session,
-    `nexaflow_workspaces?select=state,revision&user_id=eq.${encodeURIComponent(userId)}&limit=1`
-  );
-  const row = rows[0];
-  if (!row) return { state: null, revision: 0, exists: false };
-  if (!isValidWorkspace(row.state) || !Number.isSafeInteger(row.revision) || row.revision < 0) {
+  const result = await supabaseRequest(settings, session, "rpc/nexaflow_read_workspace", {
+    method: "POST",
+    body: "{}"
+  });
+  if (!result || typeof result !== "object" || typeof result.exists !== "boolean" ||
+    !Number.isSafeInteger(result.revision) || result.revision < 0) {
     throw new Error("The cloud workspace has an invalid format. Export a backup before making changes.");
   }
-  return { state: row.state, revision: row.revision, exists: true };
+  if (!result.exists) return { state: null, revision: 0, exists: false };
+  if (!isValidWorkspace(result.state)) {
+    throw new Error("The cloud workspace has an invalid format. Export a backup before making changes.");
+  }
+  return { state: result.state, revision: result.revision, exists: true };
 }
 
 export async function writeSupabaseWorkspace(settings, session, workspace, revision, exists) {
   if (!isValidWorkspace(workspace)) throw new Error("The workspace is not valid and cannot be synced.");
-  const userId = session?.user?.id;
-  if (!userId) throw new Error("Sign in to Supabase before syncing this workspace.");
+  if (!session?.user?.id) throw new Error("Sign in to Supabase before syncing this workspace.");
+  if (!Number.isSafeInteger(revision) || revision < 0) throw new Error("The cloud workspace revision is invalid.");
+  if (typeof exists !== "boolean") throw new Error("The cloud workspace state is invalid.");
 
-  if (!exists) {
-    const rows = await supabaseRequest(settings, session, "nexaflow_workspaces", {
-      method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ user_id: userId, state: workspace, revision: 1 })
-    });
-    if (!rows.length) throw new Error("The cloud service did not confirm workspace creation.");
-    return 1;
+  const nextRevision = await supabaseRequest(settings, session, "rpc/nexaflow_write_workspace", {
+    method: "POST",
+    body: JSON.stringify({ p_state: workspace, p_revision: revision, p_exists: exists })
+  });
+  if (!Number.isSafeInteger(nextRevision) || nextRevision !== revision + 1) {
+    throw new Error("The cloud service did not confirm the workspace update.");
   }
-
-  const rows = await supabaseRequest(
-    settings,
-    session,
-    `nexaflow_workspaces?user_id=eq.${encodeURIComponent(userId)}&revision=eq.${revision}`,
-    {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ state: workspace, revision: revision + 1, updated_at: new Date().toISOString() })
-    }
-  );
-  if (!rows.length) {
-    throw new Error("This workspace changed on another device. Reload the cloud copy before editing further.");
-  }
-  return revision + 1;
+  return nextRevision;
 }
 
 function selfHostedUrl(settings, path) {
