@@ -109,12 +109,12 @@ Open **Settings > Device Sync** to choose local-only storage, Supabase, or a sel
 ### Supabase
 
 1. Create a Supabase project and open its SQL Editor.
-2. Run [`supabase/schema.sql`](./supabase/schema.sql) to create the per-account workspace table and row-level security policies.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) to create the per-account relational tables, row-level security policies, and atomic sync functions. If you already have Supabase workspaces, the script migrates their records from the existing JSON column and retains that column as a safety copy.
 3. In NexaFlow Settings, choose **Supabase account**, then enter the project URL and its publishable/anon key. Never use a service-role key in the browser.
 4. Sign in, or create an account. If email confirmation is enabled for the project's Auth settings, confirm the email and then sign in.
 5. Choose whether to load the cloud copy or upload this device's workspace. If the account has no workspace yet, NexaFlow asks before creating one from the current device.
 
-Each Supabase account has one private workspace. Supabase row-level security restricts access to the signed-in user. Updates use a revision check and report concurrent edits instead of silently replacing them; reconnect in Settings and load the latest cloud copy to resolve a conflict. NexaFlow does not provide live multi-device editing.
+Each Supabase account has one private workspace. Projects, tasks, notes, assistant messages, activity, goals, and templates are stored in separate tables with indexed fields for common task and project lookups. Supabase row-level security restricts access to the signed-in user. Atomic sync functions update the records together and use a revision check to report concurrent edits instead of silently replacing them; reconnect in Settings and load the latest cloud copy to resolve a conflict. NexaFlow does not provide live multi-device editing.
 
 ### Self-hosted server
 

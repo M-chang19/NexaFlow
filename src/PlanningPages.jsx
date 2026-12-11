@@ -55,7 +55,7 @@ function planTasks(tasks, availableMinutes, startTime) {
   return plan;
 }
 
-export function PlanMyDay({ state, tasks, update, persist, notify, logActivity, navigate }) {
+export function PlanMyDay({ state, tasks, update, persist, notify, logActivity, navigate, onComplete }) {
   const [availableMinutes, setAvailableMinutes] = useState(180);
   const [startTime, setStartTime] = useState("09:00");
   const [showBacklog, setShowBacklog] = useState(false);
@@ -101,18 +101,10 @@ export function PlanMyDay({ state, tasks, update, persist, notify, logActivity, 
   }
 
   function handleCompleteTask(taskId) {
-    triggerConfetti();
-    const next = {
-      ...state,
-      tasks: tasks.map(t => t.id === taskId ? { ...t, status: "done" } : t),
-      activity: logActivity(state, "Completed planned task")
-    };
-    update(next);
-    persist(next);
-    notify("Task marked as completed!");
+    onComplete(taskId);
   }
 
-  function handleScheduleSingleTask(task) {
+  async function handleScheduleSingleTask(task) {
     const now = new Date();
     const next = {
       ...state,
@@ -120,8 +112,7 @@ export function PlanMyDay({ state, tasks, update, persist, notify, logActivity, 
       activity: logActivity(state, `Added "${task.title}" to today's schedule`)
     };
     update(next);
-    persist(next);
-    notify(`Added "${task.title}" to today's schedule.`);
+    if (await persist(next)) notify(`Added "${task.title}" to today's schedule.`);
   }
 
   return <section className="view active">
@@ -236,7 +227,7 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
     setTitle("");
   }
 
-  function handleScheduleToday(taskId) {
+  async function handleScheduleToday(taskId) {
     const today = todayKey();
     const next = {
       ...state,
@@ -244,32 +235,29 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
       activity: logActivity(state, "Moved inbox item to Today")
     };
     update(next);
-    persist(next);
-    notify("Scheduled for Today & moved to tasks.");
+    if (await persist(next)) notify("Scheduled for Today & moved to tasks.");
   }
 
-  function handleSetPriority(taskId, priority) {
+  async function handleSetPriority(taskId, priority) {
     const next = {
       ...state,
       tasks: tasks.map(t => t.id === taskId ? { ...t, priority } : t)
     };
     update(next);
-    persist(next);
-    notify(`Priority set to ${priority}.`);
+    if (await persist(next)) notify(`Priority set to ${priority}.`);
   }
 
-  function handleAssignProject(taskId, projectId) {
+  async function handleAssignProject(taskId, projectId) {
     const next = {
       ...state,
       tasks: tasks.map(t => t.id === taskId ? { ...t, projectId, inbox: false } : t),
       activity: logActivity(state, "Assigned inbox item to project")
     };
     update(next);
-    persist(next);
-    notify("Assigned to project.");
+    if (await persist(next)) notify("Assigned to project.");
   }
 
-  function handleTriageAllToTasks() {
+  async function handleTriageAllToTasks() {
     if (!inboxTasks.length) return;
     const next = {
       ...state,
@@ -277,8 +265,7 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
       activity: logActivity(state, "Triaged all inbox items to tasks")
     };
     update(next);
-    persist(next);
-    notify(`Moved ${inboxTasks.length} items to tasks list.`);
+    if (await persist(next)) notify(`Moved ${inboxTasks.length} items to tasks list.`);
   }
 
   return <section className="view active">
@@ -344,7 +331,7 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
         </div>
         <div className="inbox-actions">
           <button className="button button-secondary" onClick={() => onEdit(task)}>Edit</button>
-          <button className="button button-primary" onClick={() => { onComplete(task.id); triggerConfetti(); }}>Complete</button>
+          <button className="button button-primary" onClick={() => onComplete(task.id)}>Complete</button>
           <button className="row-delete" onClick={() => onDelete(task.id)} aria-label={`Delete ${task.title}`}><AppIcon name="x" size={14} /></button>
         </div>
       </article>) : <div className="empty-state"><span className="empty-icon"><AppIcon name="inbox" size={28} /></span><strong>Your inbox is clear</strong><p>Capture a thought now and organize it when you have a moment.</p></div>}
@@ -355,12 +342,13 @@ export function QuickCaptureInbox({ state, tasks, update, persist, notify, logAc
 export function WeeklyReview({ tasks, activity, projects, navigate }) {
   const [activeStep, setActiveStep] = useState(1);
   const [copiedReport, setCopiedReport] = useState(false);
+  const [copyError, setCopyError] = useState("");
 
   const since = new Date();
   since.setHours(0, 0, 0, 0);
   since.setDate(since.getDate() - 6);
   const weekActivity = activity.filter(item => new Date(item.createdAt).getTime() >= since.getTime());
-  const completed = weekActivity.filter(item => /^Completed task:/.test(item.label));
+  const completed = weekActivity.filter(item => /^Completed task:/.test(item.label) || item.label === "Completed planned task");
   const overdue = tasks.filter(task => task.status !== "done" && task.dueDate && task.dueDate < todayKey());
   const nextWeek = new Date();
   nextWeek.setDate(nextWeek.getDate() + 7);
@@ -368,7 +356,7 @@ export function WeeklyReview({ tasks, activity, projects, navigate }) {
   const dueSoon = tasks.filter(task => task.status !== "done" && task.dueDate && task.dueDate >= todayKey() && task.dueDate <= dueSoonThrough);
   const waiting = tasks.filter(task => task.status === "waiting");
 
-  function copyWeeklyReport() {
+  async function copyWeeklyReport() {
     const report = `# Weekly Review - ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
 
 ## Summary
@@ -383,10 +371,15 @@ ${projects.map(p => {
   return `- **${p.name}**: ${pTasks.length} open tasks`;
 }).join("\n")}
 `;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(report);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(report);
+      setCopyError("");
       setCopiedReport(true);
       setTimeout(() => setCopiedReport(false), 2500);
+    } catch (error) {
+      setCopiedReport(false);
+      setCopyError(`Could not copy the weekly report: ${error.message}`);
     }
   }
 
@@ -408,6 +401,7 @@ ${projects.map(p => {
         </button>
       </div>
     </div>
+    {copyError && <p className="connection-banner" role="alert">{copyError}</p>}
 
     <div className="review-wizard-steps card-surface">
       {[

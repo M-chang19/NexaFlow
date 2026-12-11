@@ -272,8 +272,6 @@ export function TemplatesPage({ templates, update, notify, logActivity, createIt
       relatedTaskIds: [],
       status: "todo"
     });
-    triggerConfetti();
-    notify(`Created ${template.type} from template "${template.title}"!`);
   }
 
   function handleCreateCustom(e) {
@@ -792,36 +790,42 @@ export function GoalsPage({ goals, projects, update, notify, logActivity }) {
 
       {/* Stats KPI Overview */}
       <div className="goals-kpi-grid">
-        <div className="goal-kpi-card card-surface">
-          <div className="kpi-icon-wrap kpi-target">
-            <AppIcon name="target" size={22} />
+        <div className="goal-kpi-card goal-kpi-feature card-surface">
+          <div
+            className="goal-progress-ring"
+            style={{ "--goal-progress": `${overallProgress * 3.6}deg` }}
+            aria-label={`${overallProgress}% overall milestone progress`}
+          >
+            <div className="goal-progress-ring-inner">
+              <strong>{overallProgress}%</strong>
+              <span>complete</span>
+            </div>
           </div>
           <div className="kpi-info">
-            <span className="kpi-label">Active Goals</span>
-            <strong className="kpi-value">{activeGoals.length}</strong>
-          </div>
-        </div>
-
-        <div className="goal-kpi-card card-surface">
-          <div className="kpi-icon-wrap kpi-trophy">
-            <AppIcon name="trophy" size={22} />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Achieved</span>
-            <strong className="kpi-value">{achievedGoals.length}</strong>
-          </div>
-        </div>
-
-        <div className="goal-kpi-card card-surface">
-          <div className="kpi-icon-wrap kpi-check">
-            <AppIcon name="check-circle" size={22} />
-          </div>
-          <div className="kpi-info">
-            <span className="kpi-label">Milestones Checked</span>
-            <strong className="kpi-value">
-              {doneMilestones} / {totalMilestones} <small>({overallProgress}%)</small>
+            <span className="kpi-label">Overall Momentum</span>
+            <strong className="kpi-feature-value">
+              {doneMilestones} of {totalMilestones} milestones
             </strong>
+            <span className="kpi-feature-caption">
+              {allGoals.length ? "Keep moving the most important outcomes forward." : "Create a goal to start tracking progress."}
+            </span>
           </div>
+        </div>
+
+        <div className="goal-kpi-card card-surface">
+          <div className="kpi-info">
+            <span className="kpi-label"><AppIcon name="target" size={14} /> Active</span>
+            <strong className="kpi-value">{activeGoals.length}<small> goals</small></strong>
+          </div>
+          <div className="kpi-icon-wrap kpi-target"><AppIcon name="target" size={20} /></div>
+        </div>
+
+        <div className="goal-kpi-card card-surface">
+          <div className="kpi-info">
+            <span className="kpi-label"><AppIcon name="trophy" size={14} /> Achieved</span>
+            <strong className="kpi-value">{achievedGoals.length}<small> goals</small></strong>
+          </div>
+          <div className="kpi-icon-wrap kpi-trophy"><AppIcon name="trophy" size={20} /></div>
         </div>
       </div>
 

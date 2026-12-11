@@ -1952,24 +1952,33 @@ export function NotesPage({ notes, projects, tasks, openCreate, onDelete, onEdit
     }
   });
   const [copiedId, setCopiedId] = useState(null);
+  const [copyError, setCopyError] = useState("");
 
   function togglePin(id) {
-    setPinnedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+    const next = new Set(pinnedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    try {
       localStorage.setItem("nexaflow-pinned-notes", JSON.stringify([...next]));
-      return next;
-    });
+      setPinnedIds(next);
+      setCopyError("");
+    } catch (error) {
+      setCopyError(`Could not save this note's pin state: ${error.message}`);
+    }
   }
 
-  function handleCopy(note) {
+  async function handleCopy(note) {
     const textToCopy = `${note.title}\n\n${note.body || ""}`.trim();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(textToCopy);
+    try {
+      setCopyError("");
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(textToCopy);
+      setCopyError("");
+      setCopiedId(note.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (error) {
+      setCopyError(`Could not copy the note: ${error.message}`);
     }
-    setCopiedId(note.id);
-    setTimeout(() => setCopiedId(null), 2000);
   }
 
   const q = query.trim().toLowerCase();
@@ -2026,6 +2035,7 @@ export function NotesPage({ notes, projects, tasks, openCreate, onDelete, onEdit
           </div>
         )}
       </div>
+      {copyError && <p className="connection-banner" role="alert">{copyError}</p>}
       {visible.length === 0
         ? <div className="card-surface"><Empty title={notes.length ? "No notes match your search" : "No notes yet"}>{notes.length ? "" : "Capture a thought and link it to a project or task."}</Empty></div>
         : (
@@ -2089,7 +2099,10 @@ export function SettingsPage({
   const [importMode, setImportMode] = useState("merge");
   // NOTE: these field names must match what sync.js reads from the settings object.
   const [supabase, setSupabase] = useState({ supabaseUrl: syncSettings.supabaseUrl || "", supabaseAnonKey: syncSettings.supabaseAnonKey || "" });
-  const [selfHosted, setSelfHosted] = useState({ serverUrl: syncSettings.serverUrl || "", serverToken: syncSettings.serverToken || "" });
+  const [selfHosted, setSelfHosted] = useState({
+    selfHostedUrl: syncSettings.selfHostedUrl || syncSettings.serverUrl || "",
+    selfHostedToken: syncSettings.selfHostedToken || syncSettings.serverToken || ""
+  });
   const [account, setAccount] = useState({ email: "", password: "", accountAction: "sign-in", workspaceAction: "load" });
   const [busy, setBusy] = useState(false);
   const hasSamples = [...state.projects, ...state.tasks, ...state.notes].some(item => item.sampleData);
@@ -2111,8 +2124,12 @@ export function SettingsPage({
     });
   }
   async function handleNotifications() {
-    const result = await onEnableNotifications();
-    setMessage(result === "granted" ? "Browser reminders are on." : result === "unavailable" ? "Browser notifications need a secure (https or localhost) page and a supported browser." : "Browser reminders were not allowed. You can change this in your browser's site settings.");
+    try {
+      const result = await onEnableNotifications();
+      setMessage(result === "granted" ? "Browser reminders are on." : result === "unavailable" ? "Browser notifications need a secure (https or localhost) page and a supported browser." : "Browser reminders were not allowed. You can change this in your browser's site settings.");
+    } catch (error) {
+      setMessage(`Could not enable browser reminders: ${error.message}`);
+    }
   }
   function moveSection(id, direction) {
     const order = [...overviewPreferences.order];
@@ -2216,8 +2233,8 @@ export function SettingsPage({
 
           <h3>Self-hosted server</h3>
           <div className="create-form">
-            <label>Server URL<input value={selfHosted.serverUrl} onChange={event => setSelfHosted({ ...selfHosted, serverUrl: event.target.value })} placeholder="https://example.com/nexaflow" /></label>
-            <label>Access token<input type="password" value={selfHosted.serverToken} onChange={event => setSelfHosted({ ...selfHosted, serverToken: event.target.value })} /></label>
+            <label>Server URL<input value={selfHosted.selfHostedUrl} onChange={event => setSelfHosted({ ...selfHosted, selfHostedUrl: event.target.value })} placeholder="https://example.com/nexaflow" /></label>
+            <label>Access token<input type="password" value={selfHosted.selfHostedToken} onChange={event => setSelfHosted({ ...selfHosted, selfHostedToken: event.target.value })} /></label>
           </div>
           <div className="page-actions">
             <button className="button button-secondary" disabled={busy} onClick={() => run(() => onConnectSelfHosted({ settings: selfHosted, workspaceAction: "load" }))}>Connect and load</button>

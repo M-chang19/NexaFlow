@@ -849,24 +849,64 @@ export default function App() {
       }
     }
     const normalizedChanges = changes.projectId === "__unassigned__" ? { ...changes, projectId: "" } : changes;
+    const previousTasks = state.tasks.filter(task => selected.has(task.id));
+    const recurringTasks = changes.status === "done"
+      ? previousTasks.filter(task => task.status !== "done").map(nextRecurringTask).filter(Boolean)
+      : [];
+    const recurringIds = new Set(recurringTasks.map(task => task.id));
     update(current => ({
       ...current,
-      tasks: current.tasks.map(task => selected.has(task.id) ? { ...task, ...normalizedChanges, inbox: changes.status === "done" ? false : task.inbox } : task),
+      tasks: [
+        ...current.tasks.map(task => selected.has(task.id) ? { ...task, ...normalizedChanges, inbox: changes.status === "done" ? false : task.inbox } : task),
+        ...recurringTasks
+      ],
       activity: logActivity(current, `Updated ${selected.size} selected tasks`)
     }));
-    notify(`Updated ${selected.size} tasks.`);
+    offerUndo(`Updated ${selected.size} tasks`, current => ({
+      ...current,
+      tasks: [
+        ...current.tasks.filter(task => !recurringIds.has(task.id) && !selected.has(task.id)),
+        ...previousTasks
+      ],
+      activity: logActivity(current, `Undid bulk update of ${selected.size} tasks`)
+    }));
   }
 
   function deleteSelectedTasks(ids) {
     if (!ids.length || !window.confirm(`Delete ${ids.length} selected tasks?`)) return;
     const selected = new Set(ids);
+    const deletedTasks = state.tasks.filter(task => selected.has(task.id));
+    const linkedTasks = state.tasks
+      .filter(task => !selected.has(task.id) && (task.dependencyIds?.some(id => selected.has(id)) || task.relatedTaskIds?.some(id => selected.has(id))))
+      .map(task => ({ id: task.id, dependencyIds: task.dependencyIds || [], relatedTaskIds: task.relatedTaskIds || [] }));
+    const linkedNotes = state.notes
+      .filter(note => note.relatedTaskIds?.some(id => selected.has(id)))
+      .map(note => ({ id: note.id, relatedTaskIds: note.relatedTaskIds || [] }));
     update(current => ({
       ...current,
       tasks: current.tasks.filter(task => !selected.has(task.id)).map(task => ({ ...task, dependencyIds: (task.dependencyIds || []).filter(id => !selected.has(id)), relatedTaskIds: (task.relatedTaskIds || []).filter(id => !selected.has(id)) })),
       notes: current.notes.map(note => ({ ...note, relatedTaskIds: (note.relatedTaskIds || []).filter(id => !selected.has(id)) })),
       activity: logActivity(current, `Deleted ${selected.size} selected tasks`)
     }));
-    notify(`Deleted ${selected.size} tasks.`);
+    offerUndo(`Deleted ${selected.size} tasks`, current => {
+      const currentTaskIds = new Set(current.tasks.map(task => task.id));
+      const currentNoteIds = new Set(current.notes.map(note => note.id));
+      return {
+        ...current,
+        tasks: [
+          ...current.tasks.map(task => {
+            const previous = linkedTasks.find(item => item.id === task.id);
+            return previous ? { ...task, dependencyIds: previous.dependencyIds, relatedTaskIds: previous.relatedTaskIds } : task;
+          }),
+          ...deletedTasks.filter(task => !currentTaskIds.has(task.id))
+        ],
+        notes: current.notes.map(note => {
+          const previous = linkedNotes.find(item => item.id === note.id);
+          return previous ? { ...note, relatedTaskIds: previous.relatedTaskIds } : note;
+        }),
+        activity: logActivity(current, `Restored ${deletedTasks.length} selected tasks`)
+      };
+    });
   }
 
   function startTimer() {
@@ -970,7 +1010,11 @@ export default function App() {
     }
     try {
       const response = await api("/api/assistant", { method: "POST", body: JSON.stringify({ message: prompt, mode }) });
-      const next = { ...withUserMessage, messages: [...nextMessages, { id: makeId(), role: "assistant", content: response.reply, createdAt: new Date().toISOString() }] };
+      const current = stateRef.current;
+      const next = {
+        ...current,
+        messages: [...current.messages, { id: makeId(), role: "assistant", content: response.reply, createdAt: new Date().toISOString() }]
+      };
       update(next);
       await persist(next);
     } catch (error) {
@@ -978,7 +1022,11 @@ export default function App() {
       const notice = !aiConfigured
         ? "Your message is saved locally, but an AI provider isn’t connected yet. Open Settings to configure an API key on this computer, then restart the local server and try again."
         : `I couldn’t reach the AI provider just now. Your message is saved here. ${error.message}`;
-      const next = { ...withUserMessage, messages: [...nextMessages, { id: makeId(), role: "assistant", content: notice, createdAt: new Date().toISOString(), localNotice: true }] };
+      const current = stateRef.current;
+      const next = {
+        ...current,
+        messages: [...current.messages, { id: makeId(), role: "assistant", content: notice, createdAt: new Date().toISOString(), localNotice: true }]
+      };
       update(next);
       await persist(next);
     }
@@ -1336,7 +1384,7 @@ export default function App() {
     notes: <NotesPage notes={state.notes} projects={state.projects} tasks={state.tasks} openCreate={openCreate} onDelete={deleteNote} onEdit={note => openEdit("note", note)} />,
     goals: <GoalsPage goals={state.goals || []} projects={state.projects} update={update} notify={notify} logActivity={logActivity} />,
     templates: <TemplatesPage templates={state.templates || []} update={update} notify={notify} logActivity={logActivity} createItem={create} />,
-    dayPlan: <PlanMyDay state={state} tasks={state.tasks} update={update} persist={persist} notify={notify} logActivity={logActivity} navigate={navigate} />,
+    dayPlan: <PlanMyDay state={state} tasks={state.tasks} update={update} persist={persist} notify={notify} logActivity={logActivity} navigate={navigate} onComplete={id => taskActions.onStatus(id, "done")} />,
     inbox: <QuickCaptureInbox state={state} tasks={state.tasks} update={update} persist={persist} notify={notify} logActivity={logActivity} onEdit={task => openEdit("task", task)} onComplete={id => taskActions.onStatus(id, "done")} onDelete={taskActions.onDelete} />,
     weeklyReview: <WeeklyReview tasks={state.tasks} activity={state.activity || []} projects={state.projects} navigate={navigate} />,
     settings: <SettingsPage

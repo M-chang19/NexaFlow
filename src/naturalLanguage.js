@@ -43,18 +43,7 @@ export function parseNaturalLanguageTask(rawText, projects = []) {
     text = text.replace(/(?:^|\s)#[a-zA-Z0-9_-]+/g, " ");
   }
 
-  // 3. Extract Project: @projectName
-  const projectMatch = text.match(/(?:^|\s)@([a-zA-Z0-9_ -]+?)(?=\s[!#]|$)/);
-  if (projectMatch && projects && projects.length > 0) {
-    const rawProj = projectMatch[1].trim().toLowerCase();
-    const found = projects.find(p => p.name.toLowerCase() === rawProj || p.name.toLowerCase().startsWith(rawProj));
-    if (found) {
-      projectId = found.id;
-      text = text.replace(projectMatch[0], " ");
-    }
-  }
-
-  // 4. Extract Due Dates
+  // 3. Extract Due Dates
   const now = new Date();
   
   // "in X days"
@@ -91,16 +80,16 @@ export function parseNaturalLanguageTask(rawText, projects = []) {
 
   // Weekdays: e.g. "on friday", "friday", "next monday"
   if (!dueDate) {
-    const dayMatch = text.match(/(?:^|\s)(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)(?=\s|$)/i);
+    const dayMatch = text.match(/(?:^|\s)(?:(next)\s+)?(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)(?=\s|$)/i);
     if (dayMatch) {
-      const dayWord = dayMatch[1].toLowerCase();
+      const dayWord = dayMatch[2].toLowerCase();
       let targetDay = WEEKDAY_NAMES.indexOf(dayWord);
       if (targetDay === -1) targetDay = WEEKDAY_ABBR.indexOf(dayWord);
 
       if (targetDay !== -1) {
         const currentDay = now.getDay();
         let diff = targetDay - currentDay;
-        if (diff <= 0) diff += 7; // next occurrence
+        if (diff <= 0) diff += 7;
         const d = new Date(now);
         d.setDate(d.getDate() + diff);
         dueDate = toDateKey(d);
@@ -113,9 +102,29 @@ export function parseNaturalLanguageTask(rawText, projects = []) {
   if (!dueDate) {
     const isoMatch = text.match(/(?:^|\s)(\d{4}-\d{2}-\d{2})(?=\s|$)/);
     if (isoMatch) {
-      dueDate = isoMatch[1];
-      text = text.replace(isoMatch[0], " ");
+      const date = new Date(`${isoMatch[1]}T00:00:00`);
+      if (Number.isFinite(date.getTime()) && toDateKey(date) === isoMatch[1]) {
+        dueDate = isoMatch[1];
+        text = text.replace(isoMatch[0], " ");
+      }
     }
+  }
+
+  // 4. Extract an exact project name so date words before or after it do not
+  // become part of the project match.
+  const projectMatch = projects
+    .filter(project => typeof project.name === "string" && project.name.trim())
+    .slice()
+    .sort((a, b) => b.name.length - a.name.length)
+    .map(project => {
+      const escapedName = project.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = text.match(new RegExp(`(^|\\s)@${escapedName}(?=$|\\s|[!#])`, "i"));
+      return match ? { project, match } : null;
+    })
+    .find(Boolean);
+  if (projectMatch) {
+    projectId = projectMatch.project.id;
+    text = text.replace(projectMatch.match[0], projectMatch.match[1]);
   }
 
   // Clean title
